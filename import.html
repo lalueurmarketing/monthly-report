@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每日匯入｜2027 原渥原綺月報</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="mr-config.js"></script>
+<script src="mr-core.js"></script>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;margin:0;background:#f4f3ef;color:#222}
+header{background:#111;color:#fff;padding:16px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600}
+header .ver{font-size:12px;color:#999}
+header .back-link{color:#ccc;font-size:13px;text-decoration:none;border:1px solid #444;border-radius:6px;padding:3px 10px;margin-left:auto}
+#who{font-size:13px;color:#ccc}
+main{max-width:1180px;margin:24px auto;padding:0 20px}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tabs button{border:0;background:#e6e4de;border-radius:999px;padding:8px 16px;font-size:14px;cursor:pointer;color:#444}
+.tabs button.on{background:#222;color:#fff}
+.card{background:#fff;border-radius:14px;padding:22px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px;font-weight:600}
+.hint{font-size:13px;color:#777;line-height:1.7;margin:0 0 12px}
+textarea{width:100%;min-height:160px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.6;border:1px solid #ddd;border-radius:10px;padding:12px;resize:vertical}
+button.btn{font-size:14px;padding:9px 18px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer}
+button.btn.primary{background:#222;color:#fff;border-color:#222}
+button.btn:disabled{opacity:.35;cursor:default}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+#drop{border:2px dashed #ccc;border-radius:12px;padding:28px;text-align:center;color:#777;font-size:14px;cursor:pointer;background:#faf9f6}
+#drop.over{border-color:#222;background:#f0efe9;color:#222}
+.files{margin-top:10px;font-size:13px}
+.files div{padding:4px 0;border-bottom:1px solid #f1f1f1}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid #eee;padding:7px 8px;text-align:left;vertical-align:top}
+th{background:#faf9f6;font-weight:600;color:#555;white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap}
+tr.sub td{background:#fcfbf8;color:#555;border-bottom:1px dashed #eee}
+tr.muted td{color:#aaa}
+.issue{padding:8px 12px;border-radius:8px;margin-bottom:6px;font-size:13px;line-height:1.6}
+.issue.err{background:#fdeeee;color:#8a1f1f}
+.issue.warn{background:#fff6e0;color:#7a5200}
+.issue.info{background:#f1f0ec;color:#555}
+.issue b{font-weight:600;margin-right:6px}
+.badge{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;margin-right:6px}
+.badge.err{background:#fdeeee;color:#8a1f1f}.badge.warn{background:#fff6e0;color:#7a5200}.badge.info{background:#f1f0ec;color:#555}
+.pill{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:#eee;margin-left:4px;white-space:nowrap}
+.pill.qi{background:#fbe7ef;color:#8a2a52}.pill.wo{background:#e4effa;color:#1d4f80}
+.pill.deal{background:#e3f3ea;color:#1f6b3f}.pill.ext{background:#efeaf8;color:#4b3a85}
+.sumgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.sum{border:1px solid #eee;border-radius:12px;padding:14px 16px}
+.sum .t{font-weight:600;margin-bottom:8px}
+.sum .l{display:flex;justify-content:space-between;font-size:13px;padding:2px 0;color:#555}
+.sum .l b{color:#222;font-weight:600}
+.ad-in{border-collapse:collapse;font-size:13px}.ad-in th,.ad-in td{padding:4px 6px;border-bottom:1px solid #eee;white-space:nowrap}.ad-in th{font-size:12px;color:#666;font-weight:600;text-align:left}.ad-in th.grp{text-align:center;background:#f6f4ef}.ad-in .num{text-align:right}.ad-in td small{display:block;font-size:10px;color:#999}.ad-in tr.ad-ex td{background:#fbfaf6}.ad-in tr.tot td{font-weight:700;border-top:2px solid #ddd}
+.ad-bt .btn{padding:5px 14px;font-size:13px}.ad-bt .btn.on{background:#1a1a18;color:#fff;border-color:#1a1a18}
+select.deal{font-size:12px;padding:2px 4px;border-radius:6px;border:1px solid #ccc}
+details summary{cursor:pointer;font-size:14px;font-weight:600;padding:4px 0}
+.hidden{display:none}
+.acc-box{border:1px solid #e6e1d6;background:#fbfaf6;border-radius:12px;padding:4px 16px 14px;margin:10px 0 18px}
+.acc-only{font-size:11px;font-weight:400;color:#a07a1e;background:#f6edd5;border-radius:10px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.acc-pv{font-size:12px;color:#8a6d1e;background:#fbf3dc;border-radius:8px;padding:6px 10px;margin:6px 0}
+.acc-admin{font-size:13px;color:#555;margin:6px 0 10px}
+.acc-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.acc-h{font-size:13px;font-weight:700;margin-bottom:6px}.acc-h span{font-weight:400;color:#999}
+.acc-row{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #eee;font-size:13px}
+.acc-row .e{flex:1;word-break:break-all}
+.acc-row button{font-size:12px;border:1px solid #ddd;background:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;color:#555}
+.acc-row button.rm{color:#b3261e}
+@media (max-width:700px){.acc-cols{grid-template-columns:1fr}}
+input.ol-in{font-size:14px;padding:5px 8px;border:1px solid #ddd;border-radius:8px;width:120px;text-align:right}
+.tg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px;margin:6px 0 18px}
+.tg-grid label{font-size:12px;color:#666;display:flex;flex-direction:column;gap:3px}
+.tg-grid input{font-size:14px;padding:5px 8px;border:1px solid #ddd;border-radius:8px;text-align:right}
+.tg-h{font-size:14px;font-weight:600;margin:4px 0 2px}
+code{background:#f1f0ec;padding:1px 6px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>每日匯入</h1><span class="ver">2027 原渥原綺月報｜測試版 v0.1</span>
+  <a href="index.html" class="back-link">← 回月報</a>
+  <div id="who">尚未登入</div>
+  <button class="btn" id="btnLogin">Google 登入</button>
+  <button class="btn hidden" id="btnLogout">登出</button>
+</header>
+
+<main>
+  <div class="tabs">
+    <button data-tab="daily" class="on">每日匯入</button>
+    <button data-tab="weekly">每週詢問數</button>
+    <button data-tab="ads">廣告花費</button>
+    <button data-tab="targets">每月目標</button>
+    <button data-tab="prompt">截圖整理指令</button>
+    <button data-tab="rules">設定</button>
+  </div>
+
+  <!-- 每日匯入 -->
+  <section data-pane="daily">
+    <div class="card">
+      <h2>1. 放入系統匯出的檔案</h2>
+      <p class="hint">把當天的<b>預約表</b>和<b>今日報表審核</b> xlsx 拖進來（可一次放多間店）。網頁會自動分辨是哪一種檔案，檔案不會上傳到任何地方。</p>
+      <div id="drop">拖曳檔案到這裡，或點一下選擇檔案<input type="file" id="fileInput" accept=".xlsx,.xls" multiple class="hidden"></div>
+      <div class="files" id="fileList"></div>
+    </div>
+    <div class="card">
+      <h2>2. 門市日報（選填，台北原綺沒有就留空）</h2>
+      <p class="hint">把日報截圖連同「日報整理指令」貼給 Claude，再把整理好的文字貼在這裡。格式：<code>日期, 門市, 客別, 姓名, 電話, 小計, 導客業務, 操作</code></p>
+      <textarea id="dailyText" placeholder="12/3, 館前, 新客, 王小明, 0912345678, 999, 官方IG, 有&#10;12/3, 館前, 舊客, 陳小華, 0922333444, 1560, Line@, 無"></textarea>
+      <div class="row">
+        <button class="btn primary" id="btnCheck" disabled>開始核對</button>
+        <button class="btn" id="btnReset">全部清除</button>
+        <span id="status" class="hint" style="margin:0"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. 線上產品業績（原渥，每天填前一天）</h2>
+      <p class="hint">填當天各平台的業績，不計入門市目標。同一天重複儲存會覆蓋。</p>
+      <div class="row" style="margin-top:0;align-items:flex-end">
+        <label class="hint" style="margin:0">日期<br><input type="date" id="olDate" class="ol-in" style="width:150px"></label>
+        <label class="hint" style="margin:0">原渥官網<br><input type="number" min="0" step="1" id="olWeb" class="ol-in"></label>
+        <label class="hint" style="margin:0">SHOPLINE<br><input type="number" min="0" step="1" id="olShop" class="ol-in"></label>
+        <label class="hint" style="margin:0">蝦皮<br><input type="number" min="0" step="1" id="olShopee" class="ol-in"></label>
+        <button class="btn" id="btnOlSave">儲存線上業績</button>
+      </div>
+      <div class="row"><span id="olMsg" class="hint" style="margin:0"></span></div>
+    </div>
+
+    <div id="result" class="hidden">
+      <div class="card">
+        <h2 id="resTitle">核對結果</h2>
+        <div class="sumgrid" id="sumGrid"></div>
+      </div>
+      <div class="card">
+        <h2>需要確認的地方</h2>
+        <div id="issueBadges" style="margin-bottom:10px"></div>
+        <div id="issues"></div>
+      </div>
+      <div class="card">
+        <h2>新客明細</h2>
+        <p class="hint">「算人數」取消勾選＝之前已付款、這個月不算新客人數。每位新客的每筆購買可切換<b>成交／衍伸</b>（買到預約的品項＝成交，其他＝衍伸），改完上面的彙總會跟著更新。</p>
+        <div style="overflow-x:auto"><table id="newTable"></table></div>
+      </div>
+      <div class="card">
+        <h2>客服到店</h2>
+        <p class="hint">N＝新客，O＝舊客體驗新療程（回診不算）。原渥只算 N，原綺算 N＋O。櫃檯支援人員只算符合條件的客人，而且不計入客服部團隊績效。</p>
+        <div style="overflow-x:auto"><table id="csTable"></table></div>
+      </div>
+      <div class="card" id="partnerCard">
+        <h2>異業合作（中租）</h2>
+        <div style="overflow-x:auto"><table id="partnerTable"></table></div>
+      </div>
+      <div class="card">
+        <details><summary id="oldTitle">舊客明細</summary>
+          <div style="overflow-x:auto;margin-top:10px"><table id="oldTable"></table></div>
+        </details>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-top:0">
+          <button class="btn primary" id="btnImport" disabled>確認匯入</button>
+          <span class="hint" style="margin:0" id="impMsg">確認上面的判讀都沒問題再按。同一天同一間店重新匯入，會蓋掉上次的資料。</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 每週詢問數 -->
+  <section data-pane="weekly" class="card hidden">
+    <h2>每週詢問數（每週一復盤時更新）</h2>
+    <p class="hint">客服、業務、活動都填<b>當月 1 日累計到前一天</b>的總數，直接覆蓋上次的數字。打開時會帶出上次存的數字。<br>月報客服頁的轉換率＝（N＋O 到店）÷（新客＋舊客詢問）；業務頁的轉換率＝新客到店 ÷ 詢問數。</p>
+    <div class="row" style="margin-top:0">
+      <label class="hint" style="margin:0">月份 <input type="month" id="wkMonth" style="font-size:14px;padding:4px 8px;border:1px solid #ddd;border-radius:8px"></label>
+      <label class="hint" style="margin:0">累計到 <input type="date" id="wkAsOf" style="font-size:14px;padding:4px 8px;border:1px solid #ddd;border-radius:8px"></label>
+      <span id="wkLoaded" class="hint" style="margin:0"></span>
+    </div>
+    <h3 class="tg-h" style="margin-top:14px">客服</h3>
+    <div style="overflow-x:auto;margin-top:6px"><table id="wkTable"></table></div>
+    <h3 class="tg-h" style="margin-top:18px">業務</h3>
+    <div style="overflow-x:auto;margin-top:6px"><table id="wkSales"></table></div>
+    <h3 class="tg-h" style="margin-top:18px">團購／異業合作（每檔活動填這個月的累計，不分店）</h3>
+    <p class="hint" style="margin:2px 0 0">只列還沒結案的活動。新增、修改、結案、刪除活動請到「設定」分頁。跨月的活動每個月各填一次，月報會自動加總成整檔。</p>
+    <div style="overflow-x:auto;margin-top:6px"><table id="wkCamp"></table></div>
+    <div class="row">
+      <button class="btn primary" id="btnWkSave">儲存</button>
+      <span id="wkMsg" class="hint" style="margin:0"></span>
+    </div>
+  </section>
+
+  <!-- 每月目標 -->
+  <section data-pane="targets" class="card hidden">
+    <h2>每月目標（月初設定一次）</h2>
+    <p class="hint">月報的達成率、月追都用這裡的數字。可以先按「帶入上個月」再修改。<br>台北（原綺台北＋原渥東門）、台中（原綺台中＋原渥台中）的共同目標＝兩店目標相加，不用另外填。</p>
+    <div class="row" style="margin-top:0">
+      <label class="hint" style="margin:0">月份 <input type="month" id="tgMonth" style="font-size:14px;padding:4px 8px;border:1px solid #ddd;border-radius:8px"></label>
+      <button class="btn" id="btnTgPrev">帶入上個月</button>
+      <span id="tgLoaded" class="hint" style="margin:0"></span>
+    </div>
+    <div id="tgForm" style="margin-top:14px"></div>
+    <div class="row">
+      <button class="btn primary" id="btnTgSave">儲存目標</button>
+      <span id="tgMsg" class="hint" style="margin:0"></span>
+    </div>
+  </section>
+
+  <!-- 廣告花費 -->
+  <section data-pane="ads" class="card hidden">
+    <h2>廣告花費、詢問（每週一＋次月第一個工作日）</h2>
+    <p class="hint">填<b>當月 1 日累計到前一天</b>，直接覆蓋上次的數字。詢問數照你們自己算的填；Meta、Google 的花費從後台看（可用下面的貼上框），分北／中填；其他（官方帳號、YT／Dcard 等）不分地區。<br>品牌/脆、LINE@、口碑、SEO 這幾列不分品項，只填花費也會算進月花費。新客、已約、已到、成交、衍伸都由每日匯入自動算，不用填。</p>
+    <div class="row" style="margin-top:0">
+      <label class="hint" style="margin:0">月份 <input type="month" id="adMonth" style="font-size:14px;padding:4px 8px;border:1px solid #ddd;border-radius:8px"></label>
+      <label class="hint" style="margin:0">累計到 <input type="date" id="adAsOf" style="font-size:14px;padding:4px 8px;border:1px solid #ddd;border-radius:8px"></label>
+      <span class="ad-bt"><button class="btn on" data-adb="原綺">原綺</button><button class="btn" data-adb="原渥">原渥</button></span>
+      <span id="adLoaded" class="hint" style="margin:0"></span>
+    </div>
+    <details class="ad-paste" open><summary>貼上後台截圖判讀結果（Meta／Google）</summary>
+      <p class="hint" style="margin:6px 0">一行一筆：<code>品牌, 品項, 渠道, 地區, 花費</code>，例如 <code>原綺, 微酵術, Meta, 中, 840</code>。渠道寫 Meta／Google／其他；地區寫 北／中（其他寫 —）。<br>只帶入<b>花費</b>，詢問數請自己填在表格的詢問欄。貼上的渠道會<b>整欄覆蓋花費</b>：例如貼了 Meta，各品項的 Meta 北、Meta 中會換成這次的數字（同品項同地區多筆會加總），沒貼到的品項 Meta 花費清空；Google、其他和所有詢問欄都不動。</p>
+      <textarea id="adPaste" style="min-height:110px" placeholder="原綺, 微酵術, Meta, 中, 840"></textarea>
+      <div class="row" style="margin-top:6px"><button class="btn" id="btnAdPaste">套用到表格</button><span id="adPasteMsg" class="hint" style="margin:0"></span></div>
+    </details>
+    <div id="adForm" style="margin-top:12px"></div>
+    <div class="row">
+      <button class="btn primary" id="btnAdSave">儲存（兩個品牌一起存）</button>
+      <span id="adMsg" class="hint" style="margin:0"></span>
+    </div>
+  </section>
+
+  <!-- 整理指令 -->
+  <section data-pane="prompt" class="card hidden">
+    <h2>日報整理指令</h2>
+    <p class="hint">複製下面這段，連同門市日報截圖一起貼到 claude.ai。</p>
+    <textarea id="promptText" style="min-height:300px" readonly></textarea>
+    <div class="row"><button class="btn primary" id="btnCopyPrompt">複製指令</button><span id="copyMsg" class="hint" style="margin:0"></span></div>
+    <h2 style="margin-top:24px">廣告後台截圖整理指令</h2>
+    <p class="hint">複製下面這段，連同 Meta／Google Ads 後台截圖一起貼到 claude.ai，結果貼到「廣告花費」分頁的貼上框。</p>
+    <textarea id="adPromptText" style="min-height:260px" readonly></textarea>
+    <div class="row"><button class="btn primary" id="btnCopyAdPrompt">複製指令</button><span id="copyAdMsg" class="hint" style="margin:0"></span></div>
+  </section>
+
+  <!-- 對照表 -->
+  <section data-pane="rules" class="card hidden">
+    <h2>設定（不常改的規則）</h2>
+    <div id="accBox" class="hidden acc-box">
+      <h3 class="tg-h" style="margin-top:10px">人員權限 <span class="acc-only">只有管理員看得到</span></h3>
+      <p class="hint" style="margin-top:4px"><b>編輯者</b>：看月報＋在這個匯入頁存資料。<b>檢視者</b>：只能看月報。不在名單上的 Gmail 登入後什麼都看不到。存檔後馬上生效。</p>
+      <div id="accPreview" class="hidden acc-pv">預覽版：這裡先照預設名單顯示，可以試按，但存不了。放上網站後，只有管理員登入才會看到這一區。</div>
+      <div class="acc-admin">管理員（固定，不能移除）：<b id="accAdmin"></b></div>
+      <div class="acc-cols">
+        <div><div class="acc-h">編輯者 <span id="accNE"></span></div><div id="accEditors"></div></div>
+        <div><div class="acc-h">檢視者 <span id="accNV"></span></div><div id="accViewers"></div></div>
+      </div>
+      <div class="row">
+        <input id="accEmail" type="email" placeholder="輸入 Gmail" style="font-size:14px;padding:6px 10px;border:1px solid #ddd;border-radius:8px;width:240px">
+        <select id="accRole" style="font-size:14px;padding:6px 8px;border:1px solid #ddd;border-radius:8px"><option value="viewers">檢視者</option><option value="editors">編輯者</option></select>
+        <button class="btn" id="btnAccAdd">＋ 加入</button>
+        <button class="btn primary" id="btnAccSave">儲存人員權限</button>
+        <span id="accMsg" class="hint" style="margin:0"></span>
+      </div>
+      <h3 class="tg-h" style="margin-top:20px">歷年資料（年度總覽用） <span class="acc-only">只有管理員看得到</span></h3>
+      <p class="hint" style="margin-top:4px">選 Mac「2027月報」資料夾裡的 <b>history-data.js</b> 上傳一次就好。之後 2026 年 11 月復盤完、數字有改，請 Claude 更新這個檔案再上傳一次。</p>
+      <div class="row"><input type="file" id="histFile" accept=".js,.json"><span id="histMsg" class="hint" style="margin:0"></span></div>
+      <div id="histInfo" class="hint"></div>
+    </div>
+    <h3 class="tg-h" style="margin-top:10px">客單標準、產品平台月費、廣告標準</h3>
+    <p class="hint">有變動才改。選「從哪個月開始」，之前的月份還是用舊的數字，舊報表不會被改掉。</p>
+    <div class="row" style="margin-top:0">
+      <label class="hint" style="margin:0">從 <input type="month" id="stFrom" style="font-size:14px;padding:4px 8px;border:1px solid #ddd;border-radius:8px"> 開始生效</label>
+    </div>
+    <div id="stForm" style="margin-top:10px"></div>
+    <div class="row">
+      <button class="btn primary" id="btnStSave">儲存設定</button>
+      <span id="stMsg" class="hint" style="margin:0"></span>
+    </div>
+    <div id="stHist" class="hint"></div>
+    <h3 class="tg-h" style="margin-top:22px">活動清單（團購、異業合作）</h3>
+    <p class="hint">客人歸到哪一檔：預約表上的<b>來源寫法</b>相同、到店日在<b>開始日</b>之後。同一位團購主再開新團，新增一列、開始日填新團的，之後到店的就改算新團。<br><b>結案</b>＝活動結束但保留成效（不再列進每週詢問數，月報整檔活動仍保留）；<b>刪除</b>＝開錯或不辦了，整筆拿掉。</p>
+    <div style="overflow-x:auto"><table id="campTable"></table></div>
+    <div class="row">
+      <button class="btn" id="btnCampAdd">＋ 新增活動</button>
+      <button class="btn primary" id="btnCampSave">儲存活動清單</button>
+      <span id="campMsg" class="hint" style="margin:0"></span>
+    </div>
+    <h3 class="tg-h" style="margin-top:22px">共同目標</h3>
+    <div id="jointView" class="hint"></div>
+    <h3 class="tg-h" style="margin-top:22px">品名、來源對照</h3>
+    <p class="hint">要修改請到「2027月報 對照表」Sheet 改，再告訴 Claude 更新。下一版會改成直接在這裡編輯。</p>
+    <div id="rulesView"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const money = n => '$' + Math.round(n || 0).toLocaleString();
+const CFG = window.MR_DEFAULT_CONFIG;
+
+// ── 人員權限（管理員才看得到；存檔在 module 裡的 __accSave）──
+let ACC = null, ACC_DIRTY = false;
+const ACC_ADMIN = 'chengmaomao0317@gmail.com';
+function accShow(acc) {
+  $('accBox').classList.toggle('hidden', !acc);
+  if (!acc) { ACC = null; return; }
+  ACC = { editors: [...(acc.editors || [])], viewers: [...(acc.viewers || [])] };
+  ACC_DIRTY = false; accRender();
+}
+function accRender() {
+  if (!ACC) return;
+  $('accAdmin').textContent = ACC_ADMIN;
+  const row = (k, e) => `<div class="acc-row"><span class="e">${esc(e)}</span><button data-acc-move="${k}" data-e="${esc(e)}">改成${k === 'editors' ? '檢視者' : '編輯者'}</button><button class="rm" data-acc-rm="${k}" data-e="${esc(e)}">移除</button></div>`;
+  const list = k => ACC[k].filter(e => e !== ACC_ADMIN);
+  $('accEditors').innerHTML = list('editors').map(e => row('editors', e)).join('') || '<div class="hint">（無）</div>';
+  $('accViewers').innerHTML = list('viewers').map(e => row('viewers', e)).join('') || '<div class="hint">（無）</div>';
+  $('accNE').textContent = list('editors').length + ' 人'; $('accNV').textContent = list('viewers').length + ' 人';
+  $('accMsg').textContent = ACC_DIRTY ? '有修改還沒儲存' : '';
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-acc-move],[data-acc-rm]'); if (!b || !ACC) return;
+  const e = b.dataset.e;
+  if (b.dataset.accRm) { if (!confirm(`確定移除 ${e}？移除後他就看不到月報了。`)) return; ACC[b.dataset.accRm] = ACC[b.dataset.accRm].filter(x => x !== e); }
+  else { const from = b.dataset.accMove, to = from === 'editors' ? 'viewers' : 'editors'; ACC[from] = ACC[from].filter(x => x !== e); ACC[to].push(e); }
+  ACC_DIRTY = true; accRender();
+});
+$('btnAccAdd').onclick = () => {
+  if (!ACC) return;
+  const e = $('accEmail').value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { $('accMsg').textContent = 'Email 格式不對'; return; }
+  if (e === ACC_ADMIN || ACC.editors.includes(e) || ACC.viewers.includes(e)) { $('accMsg').textContent = '這個 Gmail 已經在名單上'; return; }
+  ACC[$('accRole').value].push(e); $('accEmail').value = ''; ACC_DIRTY = true; accRender();
+};
+$('histFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const txt = await f.text();
+    const H = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+    if (!H.brands) throw new Error('檔案裡找不到各店資料');
+    const yrs = [...new Set(Object.values(H.brands).flatMap(b => Object.values(b).flatMap(s => Object.keys(s))))].sort();
+    if (!confirm(`上傳歷年資料：${Object.keys(H.brands).join('、')}，年份 ${yrs.join('、')}。會取代資料庫裡原本的版本，確定嗎？`)) return;
+    if (!window.__histSave) { $('histMsg').textContent = '要登入，而且網頁要放在網站上才能上傳'; return; }
+    window.__histSave(H);
+  } catch (err) { $('histMsg').textContent = '讀不到檔案：' + err.message; }
+  e.target.value = '';
+};
+$('btnAccSave').onclick = () => {
+  if (!ACC || !window.__accSave) return;
+  const editors = [ACC_ADMIN, ...ACC.editors.filter(e => e !== ACC_ADMIN)];
+  window.__accSave({ editors, viewers: ACC.viewers.filter(e => e !== ACC_ADMIN) });
+};
+
+// ── 確認匯入：mr_daily/{日期}.stores.{品牌門市} = { customers, importedBy, importedAt }──
+$('btnImport').onclick = () => {
+  if (!R) return;
+  if (!window.__dailySave) { $('impMsg').textContent = '要登入，而且網頁要放在網站上才能匯入（本機預覽只能核對）'; return; }
+  const errs = R.issues.filter(i => i.level === 'err').length;
+  const recs = R.customers.filter(c => c.store).map(MR.toRecord);
+  const stores = [...new Set(recs.map(c => c.brand + c.store))];
+  if (!recs.length) { $('impMsg').textContent = '沒有可以匯入的客人'; return; }
+  if (!confirm(`匯入 ${R.date}：${stores.join('、')}，共 ${recs.length} 位客人。${errs ? `\n\n還有 ${errs} 個「要修正」沒處理，確定要先匯入嗎？` : ''}\n\n同一天同一間店之前匯入過的話會被蓋掉。`)) return;
+  window.__dailySave(R.date, recs);
+};
+
+// ── 分頁 ──
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== b.dataset.tab));
+});
+
+// ── 讀檔 ──
+const loaded = []; // {file, kind:'resv'|'audit'|'unknown', sheets:{name:aoa}, rows}
+function sheetsOf(wb) {
+  const out = {};
+  wb.SheetNames.forEach(n => { out[n] = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }); });
+  return out;
+}
+function detect(sheets) {
+  const all = Object.values(sheets);
+  const has = (word) => all.some(aoa => aoa.some(r => r.some(c => String(c).trim() === word)));
+  if (has('預約序號')) return 'resv';
+  if (has('顧客姓名') && has('付款金額')) return 'audit';
+  return 'unknown';
+}
+async function addFiles(files) {
+  for (const f of files) {
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+      const sheets = sheetsOf(wb);
+      loaded.push({ file: f.name, kind: detect(sheets), sheets });
+    } catch (e) {
+      loaded.push({ file: f.name, kind: 'error', sheets: {}, err: e.message });
+    }
+  }
+  renderFiles();
+}
+function renderFiles() {
+  const label = { resv: '預約表', audit: '今日報表審核', unknown: '看不出是哪種檔案', error: '讀取失敗' };
+  $('fileList').innerHTML = loaded.map((l, i) => {
+    let extra = '';
+    if (l.kind === 'resv') extra = `${MR.parseReservation(Object.values(l.sheets)[0]).length} 筆預約`;
+    if (l.kind === 'audit') extra = `分頁：${Object.keys(l.sheets).join('、')}`;
+    const color = l.kind === 'resv' || l.kind === 'audit' ? '#1f6b3f' : '#a32d2d';
+    return `<div><span style="color:${color}">●</span> <b>${label[l.kind]}</b>　${esc(l.file)}　<span style="color:#888">${esc(extra || l.err || '')}</span>
+      <a href="#" data-rm="${i}" style="margin-left:8px;color:#999">移除</a></div>`;
+  }).join('');
+  document.querySelectorAll('[data-rm]').forEach(a => a.onclick = e => { e.preventDefault(); loaded.splice(+a.dataset.rm, 1); renderFiles(); });
+  $('btnCheck').disabled = !loaded.some(l => l.kind === 'resv' || l.kind === 'audit');
+}
+const drop = $('drop');
+drop.onclick = () => $('fileInput').click();
+$('fileInput').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); };
+$('btnReset').onclick = () => { loaded.length = 0; renderFiles(); $('dailyText').value = ''; $('result').classList.add('hidden'); $('status').textContent = ''; };
+
+// ── 核對 ──
+let R = null;
+$('btnCheck').onclick = () => {
+  const reservations = loaded.filter(l => l.kind === 'resv').flatMap(l => MR.parseReservation(Object.values(l.sheets)[0]));
+  const auditSheets = {};
+  loaded.filter(l => l.kind === 'audit').forEach(l => Object.entries(l.sheets).forEach(([n, aoa]) => { auditSheets[n] = (auditSheets[n] || []).concat(aoa); }));
+  const audit = MR.parseAudit(auditSheets);
+  const yearGuess = (reservations[0] && reservations[0].date.slice(0, 4)) || (audit.rows[0] && audit.rows[0].date.slice(0, 4)) || String(new Date().getFullYear());
+  const daily = MR.parseDaily($('dailyText').value, yearGuess);
+  R = MR.analyze({ reservations, audit, daily }, CFG);
+  $('status').textContent = `已讀入 ${reservations.length} 筆預約、${audit.rows.length} 筆付款、${daily.rows.length} 行日報`;
+  renderResult();
+};
+
+function renderResult() {
+  $('result').classList.remove('hidden');
+  $('btnImport').disabled = false; $('impMsg').textContent = '確認上面的判讀都沒問題再按。同一天同一間店重新匯入，會蓋掉上次的資料。';
+  $('resTitle').textContent = `核對結果｜${R.date}`;
+  renderSummary();
+  // 異常
+  const cnt = { err: 0, warn: 0, info: 0 };
+  R.issues.forEach(i => cnt[i.level]++);
+  $('issueBadges').innerHTML = `<span class="badge err">要修正 ${cnt.err}</span><span class="badge warn">請確認 ${cnt.warn}</span><span class="badge info">提醒 ${cnt.info}</span>`;
+  $('issues').innerHTML = R.issues.length ? R.issues.map(i => `<div class="issue ${i.level}"><b>${esc(i.who)}</b>${esc(i.msg)}</div>`).join('') : '<p class="hint">沒有異常。</p>';
+  renderNew(); renderOld(); renderPartner(); renderCs();
+}
+
+function renderSummary() {
+  const S = MR.summarize(R.customers);
+  $('sumGrid').innerHTML = S.map(s => {
+    const src = Object.entries(s.bySource).filter(([, v]) => v.newCount || v.newAmount || v.oldCount || v.oldAmount)
+      .map(([k, v]) => `<div class="l"><span>${k}</span><span>新 ${v.newCount}人 ${money(v.newAmount)}｜舊 ${v.oldCount}人 ${money(v.oldAmount)}</span></div>`).join('');
+    const deal = dealTotals(s.brand, s.store);
+    return `<div class="sum"><div class="t">${esc(s.brand)} ${esc(s.store)} <span class="pill ${s.brand === '原綺' ? 'qi' : 'wo'}">${esc(s.brand)}</span></div>
+      <div class="l"><span>新客</span><b>${s.newCount} 人　${money(s.newAmount)}</b></div>
+      <div class="l"><span>舊客</span><b>${s.oldCount} 人　${money(s.oldAmount)}</b></div>
+      <div class="l"><span>已約（新客）</span><b>${s.booked}</b></div>
+      <div class="l"><span>客服到店（團隊）</span><b>新客 ${s.csArrival}｜舊客新療程 ${s.csArrivalO}</b></div>
+      ${s.csSupport ? `<div class="l"><span>櫃檯支援（不計團隊）</span><b>${s.csSupport}</b></div>` : ''}
+      <div class="l"><span>成交／衍伸</span><b>${money(deal.d)}／${money(deal.e)}</b></div>
+      <div style="border-top:1px solid #f1f1f1;margin-top:6px;padding-top:6px">${src}</div></div>`;
+  }).join('');
+}
+function dealTotals(brand, store) {
+  let d = 0, e = 0;
+  R.customers.filter(c => c.brand === brand && c.store === store && c.type === '新客').forEach(c => c.purchases.forEach(p => { if (p.deal === '成交') d += p.amount; else if (p.deal === '衍伸') e += p.amount; }));
+  return { d, e };
+}
+
+function renderNew() {
+  const rows = R.customers.filter(c => c.type === '新客').sort((a, b) => (a.brand + a.store).localeCompare(b.brand + b.store));
+  let h = `<tr><th>門市</th><th>姓名</th><th>來源</th><th>客服</th><th>業務</th><th>預約品項</th><th>狀態</th><th>算人數</th><th>已約</th><th class="num">業績</th></tr>`;
+  rows.forEach(c => {
+    const idx = R.customers.indexOf(c);
+    h += `<tr class="${!c.countPerson && !c.booked ? 'muted' : ''}">
+      <td>${esc(c.store)}<span class="pill ${c.brand === '原綺' ? 'qi' : 'wo'}">${esc(c.brand)}</span></td>
+      <td>${esc(c.name)}${c.isPR ? '<span class="pill">公關</span>' : ''}</td>
+      <td>${esc(c.source.sub)}<span class="pill">${esc(c.source.major)}</span></td>
+      <td>${esc(c.cs)}${!c.arrived ? '<span class="pill">未到店</span>' : c.csCredit ? (c.csCredit.counted ? (c.csCredit.team ? '' : `<span class="pill">${esc(c.csCredit.support)}</span>`) : `<span class="pill">不計：${esc(c.csCredit.why)}</span>`) : ''}</td>
+      <td>${c.source.major === '業務' ? esc(c.source.person) : ''}</td>
+      <td>${esc(c.bookedItem || '—')}</td>
+      <td>${esc(c.status)}</td>
+      <td><input type="checkbox" data-cp="${idx}" ${c.countPerson ? 'checked' : ''}></td>
+      <td>${c.booked ? '✓' : ''}</td>
+      <td class="num">${money(c.amount)}</td></tr>`;
+    c.purchases.forEach((p, j) => {
+      h += `<tr class="sub"><td></td><td colspan="5">└ ${esc(p.product)}　<span style="color:#999">${esc(p.payMethod)}</span>${p.item ? `<span class="pill">${esc(p.item)}</span>` : ''}</td>
+        <td colspan="3">${p.deal ? `<select class="deal" data-deal="${idx}:${j}"><option ${p.deal === '成交' ? 'selected' : ''}>成交</option><option ${p.deal === '衍伸' ? 'selected' : ''}>衍伸</option></select>` : ''}</td>
+        <td class="num">${money(p.amount)}</td></tr>`;
+    });
+  });
+  $('newTable').innerHTML = rows.length ? h : '<tr><td class="hint">今天沒有新客。</td></tr>';
+  document.querySelectorAll('[data-cp]').forEach(cb => cb.onchange = () => { R.customers[+cb.dataset.cp].countPerson = cb.checked; renderSummary(); });
+  document.querySelectorAll('[data-deal]').forEach(sel => sel.onchange = () => {
+    const [i, j] = sel.dataset.deal.split(':').map(Number);
+    R.customers[i].purchases[j].deal = sel.value; renderSummary();
+  });
+}
+
+function renderOld() {
+  const rows = R.customers.filter(c => c.type !== '新客').sort((a, b) => (a.brand + a.store + a.source.major).localeCompare(b.brand + b.store + b.source.major));
+  $('oldTitle').textContent = `舊客明細（${rows.filter(c => c.countPerson).length} 人算人數，共 ${rows.length} 位）`;
+  let h = `<tr><th>門市</th><th>姓名</th><th>來源</th><th>狀態</th><th>日報操作</th><th>算人數</th><th class="num">業績</th></tr>`;
+  rows.forEach(c => {
+    const idx = R.customers.indexOf(c);
+    h += `<tr><td>${esc(c.store)}<span class="pill ${c.brand === '原綺' ? 'qi' : 'wo'}">${esc(c.brand)}</span></td><td>${esc(c.name)}${c.isPR ? '<span class="pill">公關</span>' : ''}</td>
+      <td>${esc(c.source.sub)}<span class="pill">${esc(c.source.major)}</span></td><td>${esc(c.status)}</td>
+      <td>${c.operated === null ? '—' : c.operated ? '有' : '無'}</td>
+      <td><input type="checkbox" data-cp="${idx}" ${c.countPerson ? 'checked' : ''}></td><td class="num">${money(c.amount)}</td></tr>`;
+  });
+  $('oldTable').innerHTML = h;
+  document.querySelectorAll('#oldTable [data-cp]').forEach(cb => cb.onchange = () => { R.customers[+cb.dataset.cp].countPerson = cb.checked; renderSummary(); });
+}
+
+function renderCs() {
+  const rows = MR.csByPerson(R.customers);
+  $('csTable').innerHTML = rows.length ? `<tr><th>客服</th><th>身分</th><th class="num">N 新客</th><th class="num">O 舊客新療程</th><th>不計入</th></tr>` +
+    rows.map(p => `<tr><td>${esc(p.person)}</td><td>${p.team ? '客服部' : esc(p.support || '非客服')}</td><td class="num">${p.N}</td><td class="num">${p.O}</td><td style="color:#888">${esc(p.notCounted.join('、'))}</td></tr>`).join('')
+    : '<tr><td class="hint">今天沒有客服到店紀錄。</td></tr>';
+}
+
+function renderPartner() {
+  const rows = R.customers.filter(c => c.partner);
+  $('partnerCard').classList.toggle('hidden', !rows.length);
+  if (!rows.length) return;
+  let h = `<tr><th>渠道</th><th>類別</th><th>姓名</th><th>新舊</th><th>到店</th><th class="num">體驗業績</th><th class="num">衍生業績</th><th>有包堂</th><th>選中租</th></tr>`;
+  rows.forEach(c => {
+    const idx = R.customers.indexOf(c), p = c.partner;
+    h += `<tr><td>${esc(p.channel)}</td><td>${esc(p.kind)}</td><td>${esc(c.name)}</td><td>${esc(c.type)}</td><td>${c.arrived ? '✓' : ''}</td>
+      <td class="num">${money(p.expAmount)}</td><td class="num">${money(p.extraAmount)}</td>
+      <td><input type="checkbox" data-pk="${idx}" ${p.package ? 'checked' : ''}></td>
+      <td><input type="checkbox" data-pc="${idx}" ${p.chailease ? 'checked' : ''}></td></tr>`;
+  });
+  $('partnerTable').innerHTML = h;
+  document.querySelectorAll('[data-pk]').forEach(cb => cb.onchange = () => R.customers[+cb.dataset.pk].partner.package = cb.checked);
+  document.querySelectorAll('[data-pc]').forEach(cb => cb.onchange = () => R.customers[+cb.dataset.pc].partner.chailease = cb.checked);
+}
+
+// 活動清單：Firestore mr_settings/campaigns.list，讀不到時用 mr-config 的初始值
+let CAMPS = (CFG.campaigns || []).map(x => ({ ...x }));
+const ipt = 'font-size:13px;padding:4px 6px;border:1px solid #ddd;border-radius:6px';
+let CAMPS_DIRTY = false;
+const autoSource = k => k.type === '團購' ? (k.realName ? '團購活動-' + k.realName : '') : (k.nick || '');
+let SALES = (CFG.salesPeople || []).map(name => ({ name, left: false }));
+let SALES_DIRTY = false;
+const campName = k => [k.nick, k.realName].filter(Boolean).join('／') || k.source;
+
+// ── 每週詢問數 ──
+const WK_COLS = [['原綺', 'new', '原綺新客'], ['原綺', 'old', '原綺舊客'], ['原渥', 'new', '原渥新客'], ['原渥', 'old', '原渥舊客']];
+(function initWeekly() {
+  const now = new Date(), y = new Date(now - 864e5);
+  const pad = n => String(n).padStart(2, '0');
+  $('wkMonth').value = `${y.getFullYear()}-${pad(y.getMonth() + 1)}`;
+  $('wkAsOf').value = `${y.getFullYear()}-${pad(y.getMonth() + 1)}-${pad(y.getDate())}`;
+  let h = `<tr><th>客服</th>${WK_COLS.map(c => `<th class="num">${c[2]}</th>`).join('')}<th class="num">合計</th></tr>`;
+  CFG.csPeople.forEach(p => {
+    h += `<tr><td>${esc(p.name)}${p.nick ? ` <span style="color:#999">${esc(p.nick)}</span>` : ''}${p.team ? '' : '<span class="pill">櫃檯支援</span>'}</td>
+      ${WK_COLS.map(c => `<td class="num"><input type="number" min="0" step="1" data-p="${esc(p.name)}" data-b="${c[0]}" data-k="${c[1]}" style="width:80px;text-align:right;font-size:14px;padding:4px 6px;border:1px solid #ddd;border-radius:6px" ${p.brand && p.brand !== c[0] ? 'disabled title="只算' + p.brand + '"' : ''}></td>`).join('')}
+      <td class="num" data-sum="${esc(p.name)}">0</td></tr>`;
+  });
+  h += `<tr><td><b>團隊合計（不含櫃檯支援）</b></td>${WK_COLS.map((c, i) => `<td class="num" data-col="${i}"><b>0</b></td>`).join('')}<td class="num" data-col="all"><b>0</b></td></tr>`;
+  $('wkTable').innerHTML = h;
+  $('wkTable').oninput = wkSums;
+  wkSalesRender();
+  wkCampRender();
+  $('wkMonth').onchange = () => window.__wkLoad && window.__wkLoad();
+  $('btnWkSave').onclick = () => {
+    if (!window.__wkSave) { $('wkMsg').textContent = '要登入，而且網頁要放在 GitHub 上才能儲存（本機預覽只能填寫看看）'; return; }
+    window.__wkSave();
+  };
+})();
+function wkCollect() {
+  const out = {};
+  document.querySelectorAll('#wkTable input').forEach(i => {
+    if (i.value === '') return;
+    const p = out[i.dataset.p] || (out[i.dataset.p] = {});
+    (p[i.dataset.b] || (p[i.dataset.b] = {}))[i.dataset.k] = Math.max(0, Math.round(+i.value));
+  });
+  return out;
+}
+function wkFill(data) {
+  document.querySelectorAll('#wkTable input').forEach(i => {
+    const v = (((data || {})[i.dataset.p] || {})[i.dataset.b] || {})[i.dataset.k];
+    i.value = v == null ? '' : v;
+  });
+  wkSums();
+}
+// 每週詢問數裡的活動表：只列還沒結案的活動、填本月詢問；新增／修改／結案／刪除都在「設定」分頁
+function wkCampRender() {
+  const keep = wkCampCollect();
+  const open = CAMPS.filter(k => !k.closed);
+  $('wkCamp').innerHTML = open.length ? `<tr><th>類型</th><th>活動</th><th>品牌</th><th>走期</th><th class="num">本月詢問</th></tr>` + open.map(k => `<tr><td>${esc(k.type)}</td><td>${esc(campName(k))}</td><td>${esc(k.brand)}</td><td>${esc((k.start || '').slice(5).replace('-', '/'))}${k.end ? '～' + esc(k.end.slice(5).replace('-', '/')) : ''}</td>
+    <td class="num"><input type="number" min="0" step="1" data-ci="${esc(k.id)}" style="width:80px;text-align:right;${ipt}"></td></tr>`).join('')
+    : '<tr><td class="hint">目前沒有進行中的活動，請到「設定」分頁新增</td></tr>';
+  wkCampFill(keep);
+}
+function wkCampCollect() { const o = {}; document.querySelectorAll('#wkCamp input[data-ci]').forEach(i => { if (i.value !== '') o[i.dataset.ci] = Math.max(0, Math.round(+i.value)); }); return o; }
+function wkCampFill(d) { document.querySelectorAll('#wkCamp input[data-ci]').forEach(i => { const v = (d || {})[i.dataset.ci]; i.value = v == null ? '' : v; }); }
+function wkSalesCollect() {
+  const out = {};
+  document.querySelectorAll('#wkSales input[data-sp]').forEach(i => { if (i.value !== '') (out[i.dataset.sp] || (out[i.dataset.sp] = {}))[i.dataset.b] = Math.max(0, Math.round(+i.value)); });
+  return out;
+}
+function wkSalesFill(data) {
+  document.querySelectorAll('#wkSales input[data-sp]').forEach(i => { const v = ((data || {})[i.dataset.sp] || {})[i.dataset.b]; i.value = v == null ? '' : v; });
+  wkSalesSums();
+}
+// 業務名單：Firestore mr_settings/people.sales = [{ name, left }]；left＝解約（不再列在這裡，舊資料照樣判讀為業務）
+//   判讀用的 CFG.salesPeople 包含解約的人
+function wkSalesRender() {
+  const keep = wkSalesCollect();
+  const on = SALES.filter(x => !x.left);
+  const inp = (p, b) => `<td class="num"><input type="number" min="0" step="1" data-sp="${esc(p)}" data-b="${b}" style="width:80px;text-align:right;${ipt}"></td>`;
+  $('wkSales').innerHTML = `<tr><th>業務</th><th class="num">原綺詢問</th><th class="num">原渥詢問</th><th class="num">合計</th><th>解約</th></tr>`
+    + on.map(x => `<tr><td>${esc(x.name)}</td>${inp(x.name, '原綺')}${inp(x.name, '原渥')}<td class="num" data-ssum="${esc(x.name)}">0</td><td><input type="checkbox" data-left="${esc(x.name)}" title="解約後不再列在這裡"></td></tr>`).join('')
+    + `<tr><td><b>合計</b></td><td class="num" data-scol="原綺"><b>0</b></td><td class="num" data-scol="原渥"><b>0</b></td><td class="num" data-scol="all"><b>0</b></td><td></td></tr>
+      <tr><td colspan="5"><input type="text" id="newSales" placeholder="新業務姓名（跟預約表來源人員寫法一樣）" style="width:260px;${ipt}"> <button class="btn" id="btnSalesAdd" style="padding:5px 12px;font-size:13px">＋ 新增業務</button> <span id="salesMsg" class="hint" style="margin:0"></span></td></tr>`;
+  wkSalesFill(keep);
+  $('wkSales').oninput = e => { if (e.target.dataset.sp) wkSalesSums(); };
+  $('wkSales').querySelectorAll('[data-left]').forEach(cb => cb.onchange = () => {
+    if (!confirm(`「${cb.dataset.left}」解約？之後不再列在這裡；之前帶來的客人照樣算業務。`)) { cb.checked = false; return; }
+    SALES.find(x => x.name === cb.dataset.left).left = true; SALES_DIRTY = true; syncSalesCfg(); setTimeout(wkSalesRender, 0);
+  });
+  $('btnSalesAdd').onclick = () => {
+    const n = $('newSales').value.trim();
+    if (!n) return;
+    const ex = SALES.find(x => x.name === n);
+    if (ex && !ex.left) { $('salesMsg').textContent = '名單上已經有這位'; return; }
+    if (ex) ex.left = false; else SALES.push({ name: n, left: false });
+    SALES_DIRTY = true; syncSalesCfg(); wkSalesRender();
+  };
+}
+function syncSalesCfg() { CFG.salesPeople = SALES.map(x => x.name); }
+function wkSalesSums() {
+  const d = wkSalesCollect(), col = { '原綺': 0, '原渥': 0 };
+  SALES.filter(x => !x.left).map(x => x.name).forEach(p => {
+    const r = d[p] || {}; col['原綺'] += r['原綺'] || 0; col['原渥'] += r['原渥'] || 0;
+    document.querySelector(`[data-ssum="${CSS.escape(p)}"]`).textContent = (r['原綺'] || 0) + (r['原渥'] || 0);
+  });
+  ['原綺', '原渥'].forEach(b => document.querySelector(`[data-scol="${b}"]`).innerHTML = `<b>${col[b]}</b>`);
+  document.querySelector('[data-scol="all"]').innerHTML = `<b>${col['原綺'] + col['原渥']}</b>`;
+}
+function wkSums() {
+  const d = wkCollect(), col = [0, 0, 0, 0];
+  CFG.csPeople.forEach(p => {
+    let t = 0;
+    WK_COLS.forEach((c, i) => { const v = ((d[p.name] || {})[c[0]] || {})[c[1]] || 0; t += v; if (p.team) col[i] += v; });
+    document.querySelector(`[data-sum="${CSS.escape(p.name)}"]`).textContent = t;
+  });
+  col.forEach((v, i) => document.querySelector(`[data-col="${i}"]`).innerHTML = `<b>${v}</b>`);
+  document.querySelector('[data-col="all"]').innerHTML = `<b>${col.reduce((a, b) => a + b, 0)}</b>`;
+}
+
+// ── 線上產品業績（每天）──
+(function initOnline() {
+  const y = new Date(Date.now() - 864e5), pad = n => String(n).padStart(2, '0');
+  $('olDate').value = `${y.getFullYear()}-${pad(y.getMonth() + 1)}-${pad(y.getDate())}`;
+  $('olDate').onchange = () => window.__olLoad && window.__olLoad();
+  $('btnOlSave').onclick = () => {
+    const v = { '原渥官網': +$('olWeb').value || 0, 'SHOPLINE': +$('olShop').value || 0, '蝦皮': +$('olShopee').value || 0 };
+    if (!$('olDate').value) { $('olMsg').textContent = '請先選日期'; return; }
+    if (!window.__olSave) { $('olMsg').textContent = `合計 $${(v['原渥官網'] + v.SHOPLINE + v['蝦皮']).toLocaleString()}。要登入，而且網頁要放在 GitHub 上才能儲存（本機預覽只能填寫看看）`; return; }
+    window.__olSave(v);
+  };
+})();
+
+// ── 每月目標 ──
+// 欄位 key 用「群組.名稱」：store.原綺台北、dept.行銷.原綺、cs.陳薇如.原綺、online.target
+const TG_FIELDS = [
+  ['門市業績目標', [...CFG.stores.reduce((m, x) => (m.some(y => y.brand === x.brand && y.store === x.store) ? m : m.concat(x)), []).sort((a, b) => (a.brand === '原綺' ? 0 : 1) - (b.brand === '原綺' ? 0 : 1)).map(x => [`store.${x.brand}${x.store}`, `${x.brand} ${x.store}`]), ['online.target', '線上產品（原渥）']]],
+  ['各部門新客目標（人）', ['行銷', '業務', '客服'].flatMap(d => ['原綺', '原渥'].map(b => [`dept.${d}.${b}`, `${d}｜${b}${d === '客服' ? (b === '原綺' ? '（N＋O）' : '（N）') : ''}`]))],
+  ['客服個人目標（人）', CFG.csPeople.flatMap(p => ['原綺', '原渥'].filter(b => !p.brand || p.brand === b).map(b => [`cs.${p.name}.${b}`, `${p.name}｜${b}`]))],
+];
+const TG_DEFAULT = {};
+(function initTargets() {
+  const now = new Date(), pad = n => String(n).padStart(2, '0');
+  $('tgMonth').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+  $('tgForm').innerHTML = TG_FIELDS.map(([title, list]) => `<div class="tg-h">${title}</div><div class="tg-grid">${list.map(([k, label]) =>
+    `<label>${esc(label)}<input type="number" min="0" step="1" data-tg="${esc(k)}"></label>`).join('')}</div>`).join('');
+  tgFill(TG_DEFAULT);
+  $('tgMonth').onchange = () => window.__tgLoad ? window.__tgLoad() : tgFill(TG_DEFAULT);
+  $('btnTgPrev').onclick = () => {
+    if (!window.__tgLoad) { $('tgMsg').textContent = '要登入，而且網頁要放在 GitHub 上才能讀取上個月'; return; }
+    const [y, m] = $('tgMonth').value.split('-').map(Number), d = new Date(y, m - 2, 1);
+    window.__tgLoad(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`);
+  };
+  $('btnTgSave').onclick = () => {
+    if (!window.__tgSave) { $('tgMsg').textContent = '要登入，而且網頁要放在 GitHub 上才能儲存（本機預覽只能填寫看看）'; return; }
+    window.__tgSave();
+  };
+})();
+function tgCollect() { const o = {}; document.querySelectorAll('[data-tg]').forEach(i => { if (i.value !== '') o[i.dataset.tg] = Math.max(0, Math.round(+i.value)); }); return o; }
+function tgFill(v) { document.querySelectorAll('[data-tg]').forEach(i => { const x = (v || {})[i.dataset.tg]; i.value = x == null ? '' : x; }); }
+
+// ── 設定：客單標準、平台月費（依生效月份）──
+// Firestore mr_settings/general.history = { 'YYYY-MM': { 'std.原綺.new': …, 'online.fee': … } }
+// 月報讀某個月時，用「生效月份 ≤ 該月」裡最新的一筆
+const ST_FIELDS = [
+  ['客單標準', [['std.原綺.new', '原綺新客'], ['std.原綺.old', '原綺舊客'], ['std.原渥.new', '原渥新客'], ['std.原渥.old', '原渥舊客']]],
+  ['線上產品', [['online.fee', '產品平台月費']]],
+  ['廣告標準（CPA、CPL 超過反紅；轉換率低於反紅）', [['ad.原綺.cpa', '原綺 CPA'], ['ad.原綺.cpl', '原綺 CPL'], ['ad.原綺.cvr', '原綺 轉換率 %'], ['ad.原渥.cpa', '原渥 CPA'], ['ad.原渥.cpl', '原渥 CPL'], ['ad.原渥.cvr', '原渥 轉換率 %']]],
+];
+const ST_DEFAULT = { 'std.原綺.new': 25000, 'std.原綺.old': 15000, 'std.原渥.new': 15000, 'std.原渥.old': 3000, 'online.fee': 3833, 'ad.原綺.cpa': 250, 'ad.原綺.cpl': 2500, 'ad.原綺.cvr': 10, 'ad.原渥.cpa': 150, 'ad.原渥.cpl': 1000, 'ad.原渥.cvr': 15 };
+(function initSettings() {
+  const now = new Date(), pad = n => String(n).padStart(2, '0');
+  $('stFrom').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+  $('stForm').innerHTML = ST_FIELDS.map(([title, list]) => `<div class="tg-h" style="font-size:13px">${title}</div><div class="tg-grid">${list.map(([k, label]) =>
+    `<label>${esc(label)}<input type="number" min="0" step="1" data-st="${esc(k)}"></label>`).join('')}</div>`).join('');
+  stFill(ST_DEFAULT);
+  $('stHist').textContent = '目前預設：原綺新客 25,000／舊客 15,000、原渥新客 15,000／舊客 3,000、平台月費 3,833、廣告標準 原綺 CPA 250／CPL 2,500／轉換率 10%、原渥 CPA 150／CPL 1,000／轉換率 15%';
+  $('jointView').innerHTML = (CFG.jointGroups || []).map(g => `<div>${esc(g.name)}：${g.stores.map(esc).join(' ＋ ')}（兩店目標相加，月報門市卡會顯示合計達成）</div>`).join('');
+  $('btnStSave').onclick = () => {
+    if (!window.__stSave) { $('stMsg').textContent = '要登入，而且網頁要放在 GitHub 上才能儲存（本機預覽只能填寫看看）'; return; }
+    window.__stSave();
+  };
+})();
+// ── 活動清單編輯 ──
+const CAMP_COLS = [['type', '類型', 'sel', ['團購', '異業合作']], ['brand', '品牌', 'sel', ['原綺', '原渥', '兩品牌']], ['inviter', '邀約人', 'text', 70], ['nick', '團購主暱稱', 'text', 80], ['realName', '本名', 'text', 70],
+  ['start', '開始', 'date'], ['end', '結束', 'date'], ['item', '品項', 'text', 90], ['source', '預約表來源寫法', 'text', 130], ['closed', '結案', 'chk']];
+function campRender() {
+  const inp = (k, i, [f, , t, o]) => t === 'sel' ? `<select data-cf="${f}" data-ix="${i}">${o.map(x => `<option ${k[f] === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`
+    : t === 'chk' ? `<input type="checkbox" data-cf="${f}" data-ix="${i}" ${k[f] ? 'checked' : ''}>`
+      : `<input type="${t}" data-cf="${f}" data-ix="${i}" value="${esc(k[f] || '')}" style="${o ? 'width:' + o + 'px;' : ''}font-size:13px;padding:3px 5px;border:1px solid #ddd;border-radius:6px">`;
+  $('campTable').innerHTML = `<tr>${CAMP_COLS.map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr>` + CAMPS.map((k, i) => `<tr${k.closed ? ' style="opacity:.55"' : ''}>${CAMP_COLS.map(c => `<td>${inp(k, i, c)}</td>`).join('')}<td><a href="#" data-del="${i}" style="color:#c0392b;font-size:12px">刪除</a></td></tr>`).join('');
+  $('campTable').querySelectorAll('[data-cf]').forEach(el => el.onchange = () => { const k = CAMPS[+el.dataset.ix]; k[el.dataset.cf] = el.type === 'checkbox' ? el.checked : el.value.trim(); CAMPS_DIRTY = true; if (el.type === 'checkbox') campRender(); wkCampRender(); });
+  $('campTable').querySelectorAll('[data-del]').forEach(a => a.onclick = e => { e.preventDefault(); if (confirm('刪除這檔活動？\n刪除是給開錯、不會再用的活動；活動有做過要保留成效，請勾「結案」。\n刪除後月報「整檔活動」不再顯示這檔。')) { CAMPS.splice(+a.dataset.del, 1); campRender(); wkCampRender(); } });
+}
+(function initCamps() {
+  campRender();
+  $('btnCampAdd').onclick = () => { CAMPS.push({ id: 'c-' + Date.now().toString(36), type: '團購', brand: '原渥', inviter: '', nick: '', realName: '', start: '', end: '', item: '', source: '團購活動-', closed: false }); campRender(); wkCampRender(); };
+  $('btnCampSave').onclick = () => {
+    const bad = CAMPS.find(k => !k.source || /-$/.test(k.source));
+    if (bad) { $('campMsg').textContent = '每檔活動都要填「預約表來源寫法」'; return; }
+    if (!window.__campSave) { $('campMsg').textContent = '要登入，而且網頁要放在 GitHub 上才能儲存（本機預覽只能填寫看看）'; return; }
+    window.__campSave();
+  };
+})();
+function stCollect() { const o = {}; document.querySelectorAll('[data-st]').forEach(i => { if (i.value !== '') o[i.dataset.st] = Math.max(0, Math.round(+i.value)); }); return o; }
+function stFill(v) { document.querySelectorAll('[data-st]').forEach(i => { const x = (v || {})[i.dataset.st]; i.value = x == null ? '' : x; }); }
+
+// ── 廣告花費：mr_ads/{YYYY-MM} = { brands: { 原綺: { rows: { 品項: {metaN,metaC,googleN,googleC,other,qMeta,qGoogle,qOther} }, budget: {metaN,metaC,google,other} } }, asOf } ──
+const AD_COLS = [['metaN', 'Meta 北'], ['metaC', 'Meta 中'], ['googleN', 'Google 北'], ['googleC', 'Google 中'], ['other', '其他']];
+const AD_Q = [['qMeta', 'Meta'], ['qGoogle', 'Google'], ['qOther', '其他']];
+const AD_BUD = [['metaN', 'Meta 北'], ['metaC', 'Meta 中'], ['google', 'Google'], ['other', '其他']];
+let AD = { '原綺': { rows: {}, budget: {} }, '原渥': { rows: {}, budget: {} } }, AD_BRAND = '原綺';
+const adNum = (v) => v === '' || v == null ? '' : v;
+function adRender() {
+  const b = AD_BRAND, A = AD[b], extras = CFG.adExtraRows || [];
+  const items = [...CFG.items[b].map(x => x.item).filter(x => !x.startsWith('（')), ...extras];
+  const inp = (key, f, v, cls) => `<input type="number" min="0" step="1" data-ad="${esc(key)}" data-f="${f}" value="${adNum(v)}" class="${cls || ''}" style="width:78px;text-align:right;${ipt}">`;
+  const sum = r => AD_COLS.reduce((s, [f]) => s + (+r[f] || 0), 0), qs = r => AD_Q.reduce((s, [f]) => s + (+r[f] || 0), 0);
+  $('adForm').innerHTML = `<div class="tg-h" style="font-size:13px">${b}｜本月預算</div>
+    <div class="tg-grid">${AD_BUD.map(([f, l]) => `<label>${l}${inp('__budget', f, A.budget[f])}</label>`).join('')}</div>
+    <div style="overflow-x:auto;margin-top:12px"><table class="ad-in"><tr><th rowspan="2">品項</th><th colspan="5" class="grp">花費</th><th rowspan="2" class="num">花費合計</th><th colspan="3" class="grp">詢問</th><th rowspan="2" class="num">詢問合計</th></tr>
+      <tr>${AD_COLS.map(([, l]) => `<th class="num">${l}</th>`).join('')}${AD_Q.map(([, l]) => `<th class="num">${l}</th>`).join('')}</tr>
+      ${items.map(it => { const r = A.rows[it] || {}, ex = extras.includes(it);
+        return `<tr${ex ? ' class="ad-ex"' : ''}><td>${esc(it)}${ex ? '<small>不分品項</small>' : ''}</td>${AD_COLS.map(([f]) => `<td>${inp(it, f, r[f])}</td>`).join('')}<td class="num" data-adsum="${esc(it)}">${sum(r).toLocaleString()}</td>
+          ${AD_Q.map(([f]) => `<td>${ex ? '' : inp(it, f, r[f])}</td>`).join('')}<td class="num" data-adq="${esc(it)}">${ex ? '' : qs(r)}</td></tr>`; }).join('')}
+      <tr class="tot"><td>合計</td>${AD_COLS.map(([f]) => `<td class="num" data-adcol="${f}"></td>`).join('')}<td class="num" data-adcol="sp"></td>${AD_Q.map(([f]) => `<td class="num" data-adcol="${f}"></td>`).join('')}<td class="num" data-adcol="q"></td></tr></table></div>`;
+  $('adForm').oninput = e => {
+    const el = e.target; if (!el.dataset.ad) return;
+    const v = el.value === '' ? '' : Math.max(0, Math.round(+el.value));
+    if (el.dataset.ad === '__budget') A.budget[el.dataset.f] = v;
+    else { const r = A.rows[el.dataset.ad] || (A.rows[el.dataset.ad] = {}); r[el.dataset.f] = v;
+      document.querySelector(`[data-adsum="${CSS.escape(el.dataset.ad)}"]`).textContent = sum(r).toLocaleString();
+      const qc = document.querySelector(`[data-adq="${CSS.escape(el.dataset.ad)}"]`); if (qc && !extras.includes(el.dataset.ad)) qc.textContent = qs(r); }
+    adTotals();
+  };
+  adTotals();
+}
+function adTotals() {
+  const rows = Object.values(AD[AD_BRAND].rows);
+  [...AD_COLS, ...AD_Q].forEach(([f]) => { const c = document.querySelector(`[data-adcol="${f}"]`); if (c) c.textContent = rows.reduce((s, r) => s + (+r[f] || 0), 0).toLocaleString(); });
+  document.querySelector('[data-adcol="sp"]').innerHTML = '<b>$' + rows.reduce((s, r) => s + AD_COLS.reduce((t, [f]) => t + (+r[f] || 0), 0), 0).toLocaleString() + '</b>';
+  document.querySelector('[data-adcol="q"]').innerHTML = '<b>' + rows.reduce((s, r) => s + AD_Q.reduce((t, [f]) => t + (+r[f] || 0), 0), 0) + '</b>';
+}
+// 貼上判讀結果：解析 → 檢查品項 → 依渠道整欄覆蓋
+function adApplyPaste() {
+  const CH = { meta: 'Meta', google: 'Google', 其他: '其他', 自然: '其他' }, errs = [], got = {};
+  $('adPaste').value.split(/\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#') && !l.startsWith('```')).forEach((l, i) => {
+    const f = l.split(/[,，\t]/).map(x => x.trim());
+    if (f.length < 5) { errs.push(`第 ${i + 1} 行欄位不夠：${l}`); return; }
+    const [b, it0, chRaw, reg, sp] = f, it = (CFG.adItemAlias || {})[it0] || it0, ch = CH[chRaw.toLowerCase()] || CH[chRaw];
+    const items = [...CFG.items[b] ? CFG.items[b].map(x => x.item) : [], ...(CFG.adExtraRows || [])];
+    if (!AD[b]) { errs.push(`第 ${i + 1} 行品牌「${b}」不對（原綺／原渥）`); return; }
+    if (!items.includes(it)) { errs.push(`第 ${i + 1} 行品項「${it}」不在${b}的品項清單`); return; }
+    if (!ch) { errs.push(`第 ${i + 1} 行渠道「${chRaw}」要寫 Meta／Google／其他`); return; }
+    if (ch !== '其他' && !['北', '中'].includes(reg)) { errs.push(`第 ${i + 1} 行地區「${reg}」要寫北或中`); return; }
+    const spend = Math.round(+String(sp).replace(/[$,NT]/g, '')) || 0;
+    const key = `${b}|${ch}`; const g = got[key] || (got[key] = {});
+    const r = g[it] || (g[it] = { spN: 0, spC: 0, sp: 0 });
+    if (ch === '其他') r.sp += spend; else if (reg === '北') r.spN += spend; else r.spC += spend;
+  });
+  if (errs.length) { $('adPasteMsg').innerHTML = '<span style="color:#c0392b">' + errs.map(esc).join('<br>') + '</span>'; return; }
+  const F = { Meta: ['metaN', 'metaC', 'qMeta'], Google: ['googleN', 'googleC', 'qGoogle'], 其他: [null, null, 'qOther'] };
+  const done = [];
+  Object.entries(got).forEach(([key, g]) => {
+    const [b, ch] = key.split('|'), [fN, fC] = F[ch], A = AD[b];
+    Object.values(A.rows).forEach(r => { if (fN) { r[fN] = ''; r[fC] = ''; } else r.other = ''; });   // 這個渠道的花費整欄先清空（詢問不動）
+    Object.entries(g).forEach(([it, v]) => { const r = A.rows[it] || (A.rows[it] = {});
+      if (fN) { r[fN] = v.spN || ''; r[fC] = v.spC || ''; } else r.other = v.sp || ''; });
+    const tot = Object.values(g).reduce((s, v) => s + v.spN + v.spC + v.sp, 0);
+    done.push(`${b} ${ch}：${Object.keys(g).length} 個品項、花費 $${tot.toLocaleString()}`);
+  });
+  $('adPasteMsg').textContent = done.length ? '已套用 ' + done.join('；') + '。確認表格後按儲存。' : '沒有可套用的資料';
+  adRender();
+}
+function adClean() {   // 存檔前拿掉空白
+  const out = {};
+  Object.entries(AD).forEach(([b, A]) => {
+    const rows = {}; Object.entries(A.rows).forEach(([it, r]) => { const x = {}; Object.entries(r).forEach(([f, v]) => { if (v !== '' && v != null) x[f] = v; }); if (Object.keys(x).length) rows[it] = x; });
+    const budget = {}; Object.entries(A.budget).forEach(([f, v]) => { if (v !== '' && v != null) budget[f] = v; });
+    out[b] = { rows, budget };
+  });
+  return out;
+}
+(function initAds() {
+  const now = new Date(), pad = n => String(n).padStart(2, '0'), yd = new Date(now - 864e5);
+  $('adAsOf').value = `${yd.getFullYear()}-${pad(yd.getMonth() + 1)}-${pad(yd.getDate())}`;
+  $('adMonth').value = $('adAsOf').value.slice(0, 7);
+  document.querySelectorAll('[data-adb]').forEach(btn => btn.onclick = () => { AD_BRAND = btn.dataset.adb; document.querySelectorAll('[data-adb]').forEach(x => x.classList.toggle('on', x === btn)); adRender(); });
+  $('adMonth').onchange = () => window.__adLoad && window.__adLoad();
+  $('btnAdPaste').onclick = adApplyPaste;
+  $('btnAdSave').onclick = () => {
+    if (!window.__adSave) { $('adMsg').textContent = '要登入，而且網頁要放在 GitHub 上才能儲存（本機預覽只能填寫看看）'; return; }
+    window.__adSave();
+  };
+  adRender();
+})();
+
+// ── 整理指令 ──
+$('promptText').value = `請把附上的門市日報截圖整理成匯入格式。
+
+格式：一位客人一行，欄位用逗號分隔
+日期, 門市, 客別, 姓名, 電話, 小計, 導客業務, 操作
+
+規則：
+1. 日期寫成 12/3 這種格式。
+2. 門市照日報第一欄的寫法（例如「館前」）；日報沒有門市欄時，寫這份日報是哪間店（例如「東門」）。
+3. 客別照日報寫「新客」或「舊客」；日報上寫「公關」就寫公關；東門日報上客別寫「原綺」（幫原綺消耗）的，寫舊客。
+4. 電話寫完整 10 碼。
+5. 小計＝這位客人當天所有列的小計加總，數字不要加逗號，沒有金額寫 0。
+6. 導客業務照日報原文（例如 官方IG、Line@、FB、朱珈瑩、團購活動-于凱卉）。
+7. 操作：當天有消耗堂數或做療程寫「有」；只有付款、取產品、沒有做療程寫「無」。
+8. 同一位客人在日報上分成多列時，合併成一行。
+9. 只輸出資料列，不要表頭、不要說明文字，放在一個程式碼區塊裡。`;
+$('adPromptText').value = `請把附上的廣告後台截圖（Meta 或 Google Ads）整理成匯入格式。
+
+格式：一個廣告活動一行，欄位用逗號分隔
+品牌, 品項, 渠道, 地區, 花費
+
+規則：
+1. 品項用月報的品項名稱：
+   原綺：${CFG.items['原綺'].map(x => x.item).filter(x => !x.startsWith('（')).join('、')}
+   原渥：${CFG.items['原渥'].map(x => x.item).filter(x => !x.startsWith('（')).join('、')}
+   不分品項：${(CFG.adExtraRows || []).join('、')}
+   後台名稱的寫法：${Object.entries(CFG.adItemAlias || {}).map(([a, b]) => a + '＝' + b).join('、')}。對不到的活動先列出來問我，不要猜。
+2. 品牌從品項判斷（上面的清單）；兩個品牌都有的品項請問我。
+3. 渠道：Meta 後台寫 Meta，Google Ads 寫 Google。
+4. 地區：活動名稱有「台北」寫北、「台中」寫中。
+5. 花費：用「花費金額」欄，數字不要加逗號或 NT$。截圖沒有花費金額欄時，請跟我說，不要用成果估算。
+6. 「成果」欄不用（詢問數另外算）。
+7. 只輸出資料列，放在一個程式碼區塊裡；有估算或對不到的，在程式碼區塊外面另外說明。`;
+$('btnCopyAdPrompt').onclick = async () => {
+  try { await navigator.clipboard.writeText($('adPromptText').value); $('copyAdMsg').textContent = '已複製'; }
+  catch { $('adPromptText').select(); $('copyAdMsg').textContent = '請按 ⌘C 複製'; }
+};
+$('btnCopyPrompt').onclick = async () => {
+  try { await navigator.clipboard.writeText($('promptText').value); $('copyMsg').textContent = '已複製'; }
+  catch { $('promptText').select(); $('copyMsg').textContent = '請按 ⌘C 複製'; }
+};
+
+// ── 對照表顯示 ──
+(function renderRules() {
+  const t = (head, rows) => `<table style="margin-bottom:18px"><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`;
+  let h = '<h2>門市對照</h2>' + t(['系統分店', '品牌', '月報門市'], CFG.stores.map(s => [s.sys, s.brand, s.store]));
+  h += '<h2>來源對照</h2>' + t(['預約表來源人員', '其他寫法', '子來源', '大類'], CFG.sources.map(s => [s.name, (s.alias || []).join('、'), s.sub, s.major]));
+  h += `<p class="hint">業務名單：${esc(SALES.filter(x => !x.left).map(x => x.name).join('、'))}${SALES.some(x => x.left) ? `（解約：${esc(SALES.filter(x => x.left).map(x => x.name).join('、'))}）` : ''}<br>客服部：${esc(CFG.csPeople.filter(p => p.team).map(p => p.name + (p.nick ? '／' + p.nick : '')).join('、'))}<br>櫃檯支援（不計團隊）：${esc(CFG.csPeople.filter(p => !p.team).map(p => `${p.name}（只算${p.brand}・${p.majors.join('')}來源・${p.kinds.map(k => k === 'N' ? '新客' : '舊客新療程').join('＋')}）`).join('、'))}</p>`;
+  for (const [brand, list] of Object.entries(CFG.items)) h += `<h2>品名對照｜${brand}</h2>` + t(['報表品項', '關鍵字'], list.map(i => [i.item, i.kw.join('、')]));
+  $('rulesView').innerHTML = h;
+})();
+</script>
+
+<!-- 登入（目前只顯示身分；匯入寫入在下一版開放） -->
+<script type="module">
+const $ = id => document.getElementById(id);
+try {
+  const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const [{ initializeApp }, { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }, { getFirestore, doc, getDoc, setDoc, serverTimestamp }, { firebaseConfig }, AUTH] = await Promise.all([
+    import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js'), import('./firebase-config.js'), import('./mr-auth.js')
+  ]);
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app), db = getFirestore(app);
+  // 每週詢問數：mr_weekly/{YYYY-MM}.csInquiry、.salesInquiry、.campaignInquiry（活動id → 當月累計）
+  window.__wkLoad = async () => {
+    try {
+      const snap = await getDoc(doc(db, 'mr_weekly', $('wkMonth').value));
+      const d = snap.exists() ? snap.data() : null;
+      wkFill(d && d.csInquiry); wkSalesFill(d && d.salesInquiry); wkCampFill(d && d.campaignInquiry);
+      $('wkLoaded').textContent = d ? `上次儲存：累計到 ${d.asOf || '—'}，${d.updatedBy || ''}` : '這個月還沒有填過';
+    } catch (e) { $('wkLoaded').textContent = '讀取失敗：' + e.message; }
+  };
+  window.__wkSave = async () => {
+    if (!window.__editor) { $('wkMsg').textContent = '請先用編輯者帳號登入'; return; }
+    try {
+      if (SALES_DIRTY) { await setDoc(doc(db, 'mr_settings', 'people'), { sales: SALES, updatedBy: auth.currentUser.email, updatedAt: serverTimestamp() }, { merge: true }); SALES_DIRTY = false; }
+      await setDoc(doc(db, 'mr_weekly', $('wkMonth').value), { csInquiry: wkCollect(), salesInquiry: wkSalesCollect(), campaignInquiry: wkCampCollect(), asOf: $('wkAsOf').value, updatedBy: auth.currentUser.email, updatedAt: serverTimestamp() }, { merge: true });
+      $('wkMsg').textContent = '已儲存'; window.__wkLoad();
+    } catch (e) { $('wkMsg').textContent = '儲存失敗：' + e.message; }
+  };
+  // 線上產品：mr_online/{YYYY-MM}.days.{DD} = { 原渥官網, SHOPLINE, 蝦皮 }
+  window.__olLoad = async () => {
+    const d = $('olDate').value; if (!d) return;
+    try {
+      const snap = await getDoc(doc(db, 'mr_online', d.slice(0, 7)));
+      const v = snap.exists() ? ((snap.data().days || {})[d.slice(8)] || null) : null;
+      $('olWeb').value = v ? v['原渥官網'] ?? '' : ''; $('olShop').value = v ? v.SHOPLINE ?? '' : ''; $('olShopee').value = v ? v['蝦皮'] ?? '' : '';
+      $('olMsg').textContent = v ? `這天已經填過（${v.updatedBy || ''}），改完再按儲存會覆蓋` : '';
+    } catch (e) { $('olMsg').textContent = '讀取失敗：' + e.message; }
+  };
+  window.__olSave = async (v) => {
+    if (!window.__editor) { $('olMsg').textContent = '請先用編輯者帳號登入'; return; }
+    const d = $('olDate').value;
+    try {
+      await setDoc(doc(db, 'mr_online', d.slice(0, 7)), { days: { [d.slice(8)]: { ...v, updatedBy: auth.currentUser.email } }, updatedAt: serverTimestamp() }, { merge: true });
+      $('olMsg').textContent = `已儲存 ${d}：合計 $${(v['原渥官網'] + v.SHOPLINE + v['蝦皮']).toLocaleString()}`;
+    } catch (e) { $('olMsg').textContent = '儲存失敗：' + e.message; }
+  };
+  // 廣告花費：mr_ads/{YYYY-MM}
+  window.__adLoad = async () => {
+    try {
+      const snap = await getDoc(doc(db, 'mr_ads', $('adMonth').value));
+      const d = snap.exists() ? snap.data() : null;
+      AD = { '原綺': { rows: {}, budget: {} }, '原渥': { rows: {}, budget: {} }, ...(d ? JSON.parse(JSON.stringify(d.brands || {})) : {}) };
+      ['原綺', '原渥'].forEach(b => { AD[b].rows = AD[b].rows || {}; AD[b].budget = AD[b].budget || {}; });
+      $('adLoaded').textContent = d ? `上次更新：累計到 ${d.asOf || '—'}（${d.updatedBy || ''}）` : '這個月還沒填過';
+      adRender();
+    } catch (e) { $('adMsg').textContent = '讀取失敗：' + e.message; }
+  };
+  window.__adSave = async () => {
+    if (!window.__editor) { $('adMsg').textContent = '請先用編輯者帳號登入'; return; }
+    try {
+      await setDoc(doc(db, 'mr_ads', $('adMonth').value), { brands: adClean(), asOf: $('adAsOf').value, updatedBy: auth.currentUser.email, updatedAt: serverTimestamp() });
+      $('adMsg').textContent = '已儲存'; window.__adLoad();
+    } catch (e) { $('adMsg').textContent = '儲存失敗：' + e.message; }
+  };
+  // 每月目標：mr_targets/{YYYY-MM}.values
+  window.__tgLoad = async (fromMonth) => {
+    const m = fromMonth || $('tgMonth').value;
+    try {
+      const snap = await getDoc(doc(db, 'mr_targets', m));
+      const d = snap.exists() ? snap.data() : null;
+      if (fromMonth) { if (d) { tgFill(d.values); $('tgMsg').textContent = `已帶入 ${m} 的目標，確認後按儲存`; } else $('tgMsg').textContent = `${m} 沒有目標可以帶入`; return; }
+      tgFill(d ? d.values : TG_DEFAULT);
+      $('tgLoaded').textContent = d ? `上次儲存：${d.updatedBy || ''}` : '這個月還沒設定';
+    } catch (e) { $('tgLoaded').textContent = '讀取失敗：' + e.message; }
+  };
+  window.__tgSave = async () => {
+    if (!window.__editor) { $('tgMsg').textContent = '請先用編輯者帳號登入'; return; }
+    try {
+      await setDoc(doc(db, 'mr_targets', $('tgMonth').value), { values: tgCollect(), updatedBy: auth.currentUser.email, updatedAt: serverTimestamp() });
+      $('tgMsg').textContent = '已儲存'; window.__tgLoad();
+    } catch (e) { $('tgMsg').textContent = '儲存失敗：' + e.message; }
+  };
+  // 設定：mr_settings/general.history
+  const stShow = h => {
+    const ks = Object.keys(h || {}).sort();
+    $('stHist').innerHTML = ks.length ? '已存的版本：' + ks.map(k => `${k} 起`).join('、') : '還沒存過，月報先用預設值';
+    if (ks.length) stFill(h[ks[ks.length - 1]]);
+  };
+  window.__stLoad = async () => {
+    try { const snap = await getDoc(doc(db, 'mr_settings', 'general')); stShow(snap.exists() ? snap.data().history : null); }
+    catch (e) { $('stHist').textContent = '讀取失敗：' + e.message; }
+  };
+  window.__stSave = async () => {
+    if (!window.__editor) { $('stMsg').textContent = '請先用編輯者帳號登入'; return; }
+    const from = $('stFrom').value;
+    if (!from) { $('stMsg').textContent = '請選生效月份'; return; }
+    try {
+      await setDoc(doc(db, 'mr_settings', 'general'), { history: { [from]: stCollect() }, updatedBy: auth.currentUser.email, updatedAt: serverTimestamp() }, { merge: true });
+      $('stMsg').textContent = `已儲存，${from} 起生效`; window.__stLoad();
+    } catch (e) { $('stMsg').textContent = '儲存失敗：' + e.message; }
+  };
+  // 活動清單：mr_settings/campaigns.list
+  // 業務名單：mr_settings/people.sales
+  window.__peopleLoad = async () => {
+    try { const snap = await getDoc(doc(db, 'mr_settings', 'people')); if (snap.exists() && Array.isArray(snap.data().sales)) { SALES = snap.data().sales; syncSalesCfg(); wkSalesRender(); window.__wkLoad(); } }
+    catch (e) { /* 讀不到就用預設名單 */ }
+  };
+  window.__campLoad = async () => {
+    try { const snap = await getDoc(doc(db, 'mr_settings', 'campaigns')); if (snap.exists() && Array.isArray(snap.data().list)) { CAMPS = snap.data().list; campRender(); wkCampRender(); window.__wkLoad(); } }
+    catch (e) { $('campMsg').textContent = '讀取失敗：' + e.message; }
+  };
+  window.__campSave = async () => {
+    if (!window.__editor) { $('campMsg').textContent = '請先用編輯者帳號登入'; return; }
+    try { await setDoc(doc(db, 'mr_settings', 'campaigns'), { list: CAMPS, updatedBy: auth.currentUser.email, updatedAt: serverTimestamp() }); CAMPS_DIRTY = false; $('campMsg').textContent = '已儲存'; }
+    catch (e) { $('campMsg').textContent = '儲存失敗：' + e.message; }
+  };
+  window.__dailySave = async (date, recs) => {
+    if (!window.__editor) { $('impMsg').textContent = '請先用編輯者帳號登入'; return; }
+    const by = {};
+    recs.forEach(c => (by[c.brand + c.store] || (by[c.brand + c.store] = [])).push(c));
+    const stores = {};
+    Object.entries(by).forEach(([k, list]) => stores[k] = { customers: list, importedBy: auth.currentUser.email, importedAt: new Date().toISOString() });
+    $('btnImport').disabled = true; $('impMsg').textContent = '匯入中…';
+    try {
+      await setDoc(doc(db, 'mr_daily', date), { date, month: date.slice(0, 7), stores, updatedAt: serverTimestamp() }, { merge: true });
+      $('impMsg').textContent = `已匯入 ${date}：${Object.keys(stores).join('、')}（${recs.length} 位）。月報重新整理就會看到。`;
+    } catch (e) { $('impMsg').textContent = '匯入失敗：' + e.message; $('btnImport').disabled = false; }
+  };
+  // 歷年資料（年度總覽）：mr_history/main.data = JSON 字串（只有管理員能上傳）
+  window.__histSave = async (H) => {
+    if (window.__role !== 'admin') { $('histMsg').textContent = '只有管理員能上傳歷年資料'; return; }
+    try { await setDoc(doc(db, 'mr_history', 'main'), { data: JSON.stringify(H), updatedBy: auth.currentUser.email, updatedAt: serverTimestamp() }); $('histMsg').textContent = '已上傳，月報「年度總覽」會用這份資料'; }
+    catch (e) { $('histMsg').textContent = '上傳失敗：' + e.message; }
+  };
+  window.__histInfo = async () => {
+    try { const x = await getDoc(doc(db, 'mr_history', 'main')); $('histInfo').textContent = x.exists() ? `目前資料庫裡的版本：${x.data().updatedBy || ''} 上傳` : '資料庫裡還沒有歷年資料'; } catch (e) { }
+  };
+  // 人員權限：mr_settings/access（只有管理員能存）
+  window.__accSave = async (acc) => {
+    if (window.__role !== 'admin') { $('accMsg').textContent = '只有管理員能改人員權限'; return; }
+    try { await setDoc(doc(db, 'mr_settings', 'access'), { editors: acc.editors, viewers: acc.viewers, updatedBy: auth.currentUser.email, updatedAt: serverTimestamp() }); ACC_DIRTY = false; $('accMsg').textContent = '已儲存，馬上生效'; }
+    catch (e) { $('accMsg').textContent = '儲存失敗：' + e.message; }
+  };
+  const loadAll = () => { window.__wkLoad(); window.__olLoad(); window.__adLoad(); window.__tgLoad(); window.__stLoad(); window.__peopleLoad(); window.__campLoad(); };
+  $('btnLogin').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => alert('登入失敗：' + e.message));
+  $('btnLogout').onclick = () => signOut(auth);
+  onAuthStateChanged(auth, async u => {
+    $('btnLogin').classList.toggle('hidden', !!u);
+    $('btnLogout').classList.toggle('hidden', !u);
+    window.__editor = false; window.__role = 'none';
+    if (!u) { $('who').textContent = '尚未登入'; accShow(null); return; }
+    $('who').textContent = u.email + '（確認權限中…）';
+    let r;
+    try { r = await AUTH.resolveRole({ doc, getDoc, setDoc, serverTimestamp }, db, u); }
+    catch (e) { r = { role: 'none', email: u.email }; }
+    window.__role = r.role;
+    window.__editor = AUTH.canWrite(r.role);
+    const tip = r.role === 'viewer' ? '（檢視者：只能看月報，不能存資料）' : r.role === 'none' ? '（不在名單上，請找管理員加入）' : `（${AUTH.ROLE_LABEL[r.role]}）`;
+    $('who').textContent = u.email + tip;
+    accShow(r.role === 'admin' ? r.access : null);
+    if (r.role === 'admin') window.__histInfo();
+    if (AUTH.canView(r.role)) loadAll();
+  });
+} catch (e) {
+  $('who').textContent = '登入功能載入失敗（不影響核對）';
+  $('btnLogin').classList.add('hidden');
+  // 預覽版（本機檔案／Claude 視窗）連不到登入服務：照預設名單顯示人員權限，存不了
+  accShow({ editors: ['chengmaomao0317@gmail.com', 'jatw14701@gmail.com', 'lalueur.marketing@gmail.com'],
+    viewers: ['tingweikk@gmail.com', 'mina52000000@gmail.com', 'workliao0827@gmail.com', 'lalueur.tracy@gmail.com', 'fionana0801@gmail.com', 'as281811@gmail.com', 'sabrina328.chen@gmail.com', 'ihsiu0304@gmail.com', 'betsy22013@gmail.com'] });
+  $('accPreview').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
