@@ -96,6 +96,8 @@
         amount: num(o['付款金額']),
         note: String(o['備註'] || ''),
       }));
+      // 退費：付款方式寫「退費」→ 金額一律算負的（扣業績）
+      rows.forEach(r => { if (/退費/.test(r.payMethod)) { r.refund = true; r.amount = -Math.abs(r.amount); } });
     }
     return { rows, summaries };
   }
@@ -247,7 +249,10 @@
 
       const amount = p.audit.reduce((s, r) => s + r.amount, 0);
       const operated = d ? d.operated : null;
-      const arrived = !!arrivedRec || operated === true;
+      // 只付款（線上或現場）沒操作的舊客，門市不會放進給 Claude 的日報截圖：
+      // 該店有日報、日報沒有這位、審核表有付款 → 算業績不算人數
+      const payOnly = type === '舊客' && !d && amount > 0 && !!st && dailyStores.has(st.brand + st.store);
+      const arrived = (!!arrivedRec && !payOnly) || operated === true;
       const statusText = arrivedRec ? arrivedRec.status
         : p.resv.length ? (p.resv.every(r => r.status === '改約') ? '改約' : p.resv.map(r => r.status || '未到').join('/'))
           : '無預約';
@@ -271,7 +276,11 @@
       if (c.isPR) { c.type = type = (main && main.type === '新客') ? '新客' : '舊客'; c.typeFrom += '（公關）'; }
 
       // ── 人數規則 ──
-      if (c.isPR) {
+      c.refundOnly = !main && !d && p.audit.length > 0 && p.audit.every(r => r.refund);
+      if (c.refundOnly) {
+        c.countPerson = false;
+        add('info', who, `退費 $${Math.abs(amount).toLocaleString()}（${a0.sysStore}）：扣${type}業績，不算來客`);
+      } else if (c.isPR) {
         c.countPerson = false;
         if (amount > 0) add('info', who, `公關客有付費 $${amount.toLocaleString()}：依${main ? '預約表' : '預設'}算${type}業績，不算人數`);
       } else if (type === '新客') {
@@ -322,14 +331,19 @@
 
       // ── 品項、成交／衍伸 ──
       if (type === '新客' && main) {
-        const hits = matchItems(main.course, brand, cfg);
+        let hits = matchItems(main.course, brand, cfg);
+        // 預約課程只寫「諮詢」之類對不到時，看預約備註（例：諮詢音波+雷射 → 音波）
+        if (!hits.length && main.note) {
+          hits = matchItems(main.note, brand, cfg).filter(x => x !== '（不歸品項）');
+          if (hits.length) add('info', who, `預約課程「${main.course}」，依預約備註算「${hits[0]}」`);
+        }
         c.bookedItem = hits[0] || null;
-        if (!c.bookedItem) add('warn', who, `預約課程「${main.course}」對不到品項，請在品名對照表補關鍵字`);
+        if (!c.bookedItem) add('warn', who, `預約課程「${main.course}」對不到品項，備註也看不出來：請確認是哪個品項（或在品名對照表補關鍵字）`);
       }
       c.purchases = p.audit.map(r => {
         const items = matchItems(r.product, brand, cfg);
         let deal = null;
-        if (type === '新客') {   // 兩品牌都算：買到預約的品項＝成交（原渥多半是體驗），其他＝衍伸
+        if (type === '新客' && !r.refund) {   // 退費不分成交／衍伸，只扣總業績。兩品牌都算：買到預約的品項＝成交（原渥多半是體驗），其他＝衍伸
           deal = c.bookedItem && items.includes(c.bookedItem) ? '成交' : '衍伸';
           if (!items.length) add('warn', who, `購買品名「${r.product}」對不到品項（先算衍伸）`);
         }
@@ -355,25 +369,26 @@
       // ── 核對 ──
       const wrongBook = st && p.audit.filter(r => { const x = storeOf(r.sysStore, cfg); return x && x.brand !== st.brand; });
       if (wrongBook && wrongBook.length) add('info', who, `審核表把 $${wrongBook.reduce((s, r) => s + r.amount, 0).toLocaleString()} 掛在「${wrongBook[0].sysStore}」，依${main ? '預約表' : '日報'}算${st.brand}${st.store}`);
-      if (!main && !d && a0) add('warn', who, `只出現在審核表（${a0.sysStore}），沒有預約表和日報：門市和新舊客先照審核表判斷，請確認`);
+      if (!main && !d && a0 && !c.refundOnly && !payOnly) add('warn', who, `只出現在審核表（${a0.sysStore}），沒有預約表和日報：門市和新舊客先照審核表判斷，請確認`);
       if (!src.known) add('warn', who, `來源人員「${src.person || '空白'}」不在來源對照表，暫歸「${src.major}」`);
       if (main && d) {
         if (main.type === '新客' && d.type !== '新客' && !c.previouslyPaid) add('warn', who, `新舊客不一致：預約表 ${main.type}、日報 ${d.type}`);
         if (main.type !== '新客' && d.type === '新客') add('warn', who, `新舊客不一致：預約表 ${main.type}、日報 ${d.type}（以預約表為準）`);
         const ds = classifySource(d.source, '', cfg);
-        if (ds.sub !== src.sub) add('warn', who, `導客來源不一致：預約表「${main.sourcePerson}」、日報「${d.source}」（以預約表為準）`);
+        if (ds.sub !== src.sub && String(d.source || '').trim() !== String(main.sourcePerson || '').trim()) add('warn', who, `導客來源不一致：預約表「${main.sourcePerson}」、日報「${d.source}」（以預約表為準）`);
       }
       if (main && a0) {
         if (main.type === '新客' && a0.type !== '新客') add('info', who, `審核表標「${a0.type}」（集團共用 CRM），依預約表算新客；若是客服掛錯請更正預約表`);
         const as = classifySource(a0.source, '', cfg);
-        if (as.sub !== src.sub) add('warn', who, `導客來源不一致：預約表「${main.sourcePerson}」、審核表「${a0.source}」（以預約表為準）`);
+        if (as.sub !== src.sub && String(a0.source || '').trim() !== String(main.sourcePerson || '').trim()) add('warn', who, `導客來源不一致：預約表「${main.sourcePerson}」、審核表「${a0.source}」（以預約表為準）`);
       }
       if (d && p.audit.length && Math.round(d.amount) !== Math.round(amount)) add('err', who, `金額不一致：日報 $${d.amount.toLocaleString()}、審核表 $${amount.toLocaleString()}`);
       if (d && !p.audit.length && d.amount > 0) add('err', who, `日報有金額 $${d.amount.toLocaleString()}，審核表沒有這位客人`);
       if (!p.resv.length && d) {
         add('info', who, type === '新客' ? '無預約紀錄（匯款或臨時到店）：新客算人數＋業績' : (c.countPerson ? '無預約紀錄，但日報有操作：舊客算人數＋業績' : '無預約紀錄、沒有操作：舊客只算業績，不算人數'));
       }
-      if (arrivedRec && !d && !c.isPR && st && dailyStores.has(st.brand + st.store)) add('warn', who, '預約表已到，但日報沒有這位客人');
+      if (payOnly && !c.refundOnly) add('info', who, `日報沒有這位（只付款沒操作）：算業績 $${amount.toLocaleString()}，不算人數`);
+      else if (arrivedRec && !d && !c.isPR && st && dailyStores.has(st.brand + st.store)) add('warn', who, '預約表已到，但日報沒有這位客人');
       if (d && d.operated && p.resv.length && !arrivedRec) add('warn', who, `日報有操作，但預約表狀態是「${statusText}」`);
 
       customers.push(c);
