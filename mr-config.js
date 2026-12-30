@@ -70,6 +70,7 @@
       { name: '白婕瑜', alias: [], sub: '白婕瑜', major: '其他' },
       { name: '蔡亞衫', alias: ['蔡亞杉'], sub: '蔡亞衫', major: '其他' },
       { name: '韓適宇', alias: [], sub: '韓適宇', major: '其他' },
+      { name: '柯孟君', alias: [], sub: '柯孟君', major: '其他' },
       { name: '邱家榆', alias: [], sub: '邱家榆', major: '其他' },
       { name: 'Mixx邁宇國際', alias: ['Mixx邁宇'], sub: 'Mixx邁宇國際', major: '業務' },
       { name: '傅亭瑀', alias: ['傅亭瑪'], sub: '傅亭瑀', major: '業務' },

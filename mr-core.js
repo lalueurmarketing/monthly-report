@@ -246,6 +246,8 @@
       if (main) src = classifySource(main.sourcePerson, main.dept, cfg);
       else if (d) src = classifySource(d.source, '', cfg);
       else src = classifySource(a0 ? a0.source : '', '', cfg);
+      // 原綺：來源人員不在名單、又不是行銷／業務部門 → 視為諮詢師／個人導客，歸「其他」不跳提醒
+      if (!src.known && brand === '原綺' && src.major === '其他' && src.person) src = { ...src, known: true };
 
       const amount = p.audit.reduce((s, r) => s + r.amount, 0);
       const operated = d ? d.operated : null;

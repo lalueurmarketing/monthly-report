@@ -282,9 +282,21 @@ code{background:#f1f0ec;padding:1px 6px;border-radius:4px;font-size:12px}
     </div>
     <h3 class="tg-h" style="margin-top:22px">共同目標</h3>
     <div id="jointView" class="hint"></div>
-    <h3 class="tg-h" style="margin-top:22px">品名、來源對照</h3>
-    <p class="hint">要修改請到「2027月報 對照表」Sheet 改，再告訴 Claude 更新。下一版會改成直接在這裡編輯。</p>
-    <div id="rulesView"></div>
+    <h3 class="tg-h" style="margin-top:22px">來源對照</h3>
+    <p class="hint">預約表「來源人員」寫什麼 → 算哪個子來源、哪個大類。一個人有多種寫法（打錯字、簡寫），寫在「其他寫法」，用頓號或逗號隔開。<br>業務不用加在這裡：到「每週詢問數 → 業務」新增就會認得。團購寫「團購活動-名字」會自動認成團購。</p>
+    <div style="overflow-x:auto"><table id="mapSrcTable"></table></div>
+    <div class="row"><button class="btn" id="btnSrcAdd">＋ 新增來源</button></div>
+    <h3 class="tg-h" style="margin-top:22px">品名對照</h3>
+    <p class="hint">預約課程、購買品名含任一個關鍵字，就算這個品項。同時符合好幾個時，關鍵字比較長的優先；有預約的那個品項算成交。</p>
+    <div class="row" style="margin-top:0" id="mapItemBrand"></div>
+    <div style="overflow-x:auto"><table id="mapItemTable"></table></div>
+    <div class="row">
+      <button class="btn" id="btnItemAdd">＋ 新增品項</button>
+      <button class="btn primary" id="btnMapSave">儲存來源和品名對照</button>
+      <span id="mapMsg" class="hint" style="margin:0"></span>
+    </div>
+    <p class="hint">存檔後下一次「開始核對」就會用新的對照。已經匯入的日子不會自動改，要重新核對、匯入那天才會更新。</p>
+    <details style="margin-top:14px"><summary class="hint" style="cursor:pointer">門市、客服名單（固定，要改請找 Claude）</summary><div id="rulesView"></div></details>
   </section>
 </main>
 
@@ -863,15 +875,57 @@ $('btnCopyPrompt').onclick = async () => {
   catch { $('promptText').select(); $('copyMsg').textContent = '請按 ⌘C 複製'; }
 };
 
-// ── 對照表顯示 ──
-(function renderRules() {
+// ── 對照表：來源、品名可在這裡改（存在 mr_settings/mapping）；門市、客服名單固定 ──
+const MAJORS_ALL = ['行銷', '業務', '團購', '異業合作', '其他'];
+let MAP_DIRTY = false, MAP_BRAND = '原綺';
+const splitKw = v => String(v || '').split(/[、,，\s]+/).map(x => x.trim()).filter(Boolean);
+const mapInp = (attr, i, val, w) => `<input ${attr}="${i}" value="${esc(val)}" style="width:${w}px;font-size:13px;padding:3px 5px;border:1px solid #ddd;border-radius:6px">`;
+function mapRender() {
+  $('mapSrcTable').innerHTML = '<tr><th>預約表寫法</th><th>其他寫法</th><th>子來源</th><th>大類</th><th></th></tr>' + CFG.sources.map((x, i) =>
+    `<tr><td>${mapInp('data-sn', i, x.name, 130)}</td><td>${mapInp('data-sa', i, (x.alias || []).join('、'), 170)}</td><td>${mapInp('data-ss', i, x.sub, 120)}</td>` +
+    `<td><select data-sm="${i}">${MAJORS_ALL.map(m => `<option ${x.major === m ? 'selected' : ''}>${m}</option>`).join('')}</select></td>` +
+    `<td><a href="#" data-sdel="${i}" style="color:#c0392b;font-size:12px">刪除</a></td></tr>`).join('');
+  $('mapItemBrand').innerHTML = Object.keys(CFG.items).map(b => `<button class="btn${b === MAP_BRAND ? ' primary' : ''}" data-ib="${b}">${b}</button>`).join('');
+  const list = CFG.items[MAP_BRAND];
+  $('mapItemTable').innerHTML = '<tr><th>報表品項</th><th>關鍵字</th><th></th></tr>' + list.map((x, i) =>
+    `<tr><td>${mapInp('data-in', i, x.item, 150)}</td><td>${mapInp('data-ik', i, x.kw.join('、'), 420)}</td><td><a href="#" data-idel="${i}" style="color:#c0392b;font-size:12px">刪除</a></td></tr>`).join('');
+  $('mapMsg').textContent = MAP_DIRTY ? '有修改還沒儲存' : '';
+}
+function mapRulesView() {
   const t = (head, rows) => `<table style="margin-bottom:18px"><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`;
-  let h = '<h2>門市對照</h2>' + t(['系統分店', '品牌', '月報門市'], CFG.stores.map(s => [s.sys, s.brand, s.store]));
-  h += '<h2>來源對照</h2>' + t(['預約表來源人員', '其他寫法', '子來源', '大類'], CFG.sources.map(s => [s.name, (s.alias || []).join('、'), s.sub, s.major]));
-  h += `<p class="hint">業務名單：${esc(SALES.filter(x => !x.left).map(x => x.name).join('、'))}${SALES.some(x => x.left) ? `（解約：${esc(SALES.filter(x => x.left).map(x => x.name).join('、'))}）` : ''}<br>客服部：${esc(CFG.csPeople.filter(p => p.team).map(p => p.name + (p.nick ? '／' + p.nick : '')).join('、'))}<br>櫃檯支援（不計團隊）：${esc(CFG.csPeople.filter(p => !p.team).map(p => `${p.name}（只算${p.brand}・${p.majors.join('')}來源・${p.kinds.map(k => k === 'N' ? '新客' : '舊客新療程').join('＋')}）`).join('、'))}</p>`;
-  for (const [brand, list] of Object.entries(CFG.items)) h += `<h2>品名對照｜${brand}</h2>` + t(['報表品項', '關鍵字'], list.map(i => [i.item, i.kw.join('、')]));
+  let h = t(['系統分店', '品牌', '月報門市'], CFG.stores.map(s => [s.sys, s.brand, s.store]));
+  h += `<p class="hint">客服部：${esc(CFG.csPeople.filter(p => p.team).map(p => p.name + (p.nick ? '／' + p.nick : '')).join('、'))}<br>櫃檯支援（不計團隊）：${esc(CFG.csPeople.filter(p => !p.team).map(p => `${p.name}（只算${p.brand}・${p.majors.join('')}來源・${p.kinds.map(k => k === 'N' ? '新客' : '舊客新療程').join('＋')}）`).join('、'))}</p>`;
   $('rulesView').innerHTML = h;
-})();
+}
+document.addEventListener('change', ev => {
+  const el = ev.target, d = el.dataset;
+  if (d.sn != null) CFG.sources[+d.sn].name = el.value.trim();
+  else if (d.sa != null) CFG.sources[+d.sa].alias = splitKw(el.value);
+  else if (d.ss != null) CFG.sources[+d.ss].sub = el.value.trim();
+  else if (d.sm != null) CFG.sources[+d.sm].major = el.value;
+  else if (d.in != null) CFG.items[MAP_BRAND][+d.in].item = el.value.trim();
+  else if (d.ik != null) CFG.items[MAP_BRAND][+d.ik].kw = splitKw(el.value);
+  else return;
+  MAP_DIRTY = true; $('mapMsg').textContent = '有修改還沒儲存';
+});
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('[data-sdel],[data-idel],[data-ib]'); if (!a) return;
+  ev.preventDefault();
+  if (a.dataset.ib) { MAP_BRAND = a.dataset.ib; mapRender(); return; }
+  if (a.dataset.sdel != null) { const x = CFG.sources[+a.dataset.sdel]; if (!confirm(`刪除來源「${x.name}」？`)) return; CFG.sources.splice(+a.dataset.sdel, 1); }
+  else { const x = CFG.items[MAP_BRAND][+a.dataset.idel]; if (!confirm(`刪除品項「${x.item}」？`)) return; CFG.items[MAP_BRAND].splice(+a.dataset.idel, 1); }
+  MAP_DIRTY = true; mapRender();
+});
+$('btnSrcAdd').onclick = () => { CFG.sources.push({ name: '', alias: [], sub: '', major: '其他' }); MAP_DIRTY = true; mapRender(); };
+$('btnItemAdd').onclick = () => { CFG.items[MAP_BRAND].push({ item: '', kw: [] }); MAP_DIRTY = true; mapRender(); };
+$('btnMapSave').onclick = () => {
+  CFG.sources.forEach(x => { if (!x.sub) x.sub = x.name; });
+  if (CFG.sources.some(x => !x.name)) { $('mapMsg').textContent = '來源的「預約表寫法」不能空白'; return; }
+  if (Object.values(CFG.items).some(l => l.some(x => !x.item || !x.kw.length))) { $('mapMsg').textContent = '每個品項都要有名稱和至少一個關鍵字'; return; }
+  if (!window.__mapSave) { $('mapMsg').textContent = '要登入，而且網頁要放在網站上才能儲存（本機預覽只能試改）'; return; }
+  window.__mapSave({ sources: CFG.sources, items: CFG.items });
+};
+mapRender(); mapRulesView();
 </script>
 
 <!-- 登入（目前只顯示身分；匯入寫入在下一版開放） -->
@@ -980,6 +1034,17 @@ try {
     try { const snap = await getDoc(doc(db, 'mr_settings', 'people')); if (snap.exists() && Array.isArray(snap.data().sales)) { SALES = snap.data().sales; syncSalesCfg(); wkSalesRender(); window.__wkLoad(); } }
     catch (e) { /* 讀不到就用預設名單 */ }
   };
+  window.__mapLoad = async () => {
+    try {
+      const snap = await getDoc(doc(db, 'mr_settings', 'mapping'));
+      if (snap.exists()) { const m = snap.data(); if (Array.isArray(m.sources)) CFG.sources = m.sources; if (m.items) CFG.items = m.items; MAP_DIRTY = false; mapRender(); }
+    } catch (e) { $('mapMsg').textContent = '讀取對照表失敗：' + e.message; }
+  };
+  window.__mapSave = async (m) => {
+    if (!window.__editor) { $('mapMsg').textContent = '請先用編輯者帳號登入'; return; }
+    try { await setDoc(doc(db, 'mr_settings', 'mapping'), { ...m, updatedBy: auth.currentUser.email, updatedAt: serverTimestamp() }); MAP_DIRTY = false; $('mapMsg').textContent = '已儲存，下一次核對就會用新的對照'; }
+    catch (e) { $('mapMsg').textContent = '儲存失敗：' + e.message; }
+  };
   window.__campLoad = async () => {
     try { const snap = await getDoc(doc(db, 'mr_settings', 'campaigns')); if (snap.exists() && Array.isArray(snap.data().list)) { CAMPS = snap.data().list; campRender(); wkCampRender(); window.__wkLoad(); } }
     catch (e) { $('campMsg').textContent = '讀取失敗：' + e.message; }
@@ -1016,7 +1081,7 @@ try {
     try { await setDoc(doc(db, 'mr_settings', 'access'), { editors: acc.editors, viewers: acc.viewers, updatedBy: auth.currentUser.email, updatedAt: serverTimestamp() }); ACC_DIRTY = false; $('accMsg').textContent = '已儲存，馬上生效'; }
     catch (e) { $('accMsg').textContent = '儲存失敗：' + e.message; }
   };
-  const loadAll = () => { window.__wkLoad(); window.__olLoad(); window.__adLoad(); window.__tgLoad(); window.__stLoad(); window.__peopleLoad(); window.__campLoad(); };
+  const loadAll = () => { window.__wkLoad(); window.__olLoad(); window.__adLoad(); window.__tgLoad(); window.__stLoad(); window.__peopleLoad(); window.__campLoad(); window.__mapLoad(); };
   $('btnLogin').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => alert('登入失敗：' + e.message));
   $('btnLogout').onclick = () => signOut(auth);
   onAuthStateChanged(auth, async u => {
