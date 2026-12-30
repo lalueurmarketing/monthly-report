@@ -92,6 +92,7 @@ code{background:#f1f0ec;padding:1px 6px;border-radius:4px;font-size:12px}
     <button data-tab="ads">廣告花費</button>
     <button data-tab="targets">每月目標</button>
     <button data-tab="prompt">截圖整理指令</button>
+    <button data-tab="log">匯入紀錄</button>
     <button data-tab="rules">設定</button>
   </div>
 
@@ -235,6 +236,18 @@ code{background:#f1f0ec;padding:1px 6px;border-radius:4px;font-size:12px}
     <p class="hint">複製下面這段，連同 Meta／Google Ads 後台截圖一起貼到 claude.ai，結果貼到「廣告花費」分頁的貼上框。</p>
     <textarea id="adPromptText" style="min-height:260px" readonly></textarea>
     <div class="row"><button class="btn primary" id="btnCopyAdPrompt">複製指令</button><span id="copyAdMsg" class="hint" style="margin:0"></span></div>
+  </section>
+
+  <!-- 匯入紀錄 -->
+  <section data-pane="log" class="card hidden">
+    <h2>匯入紀錄</h2>
+    <p class="hint">每天每間店匯入了什麼。<b>要修改</b>：同一天同一間店重新核對、按「確認匯入」，就會蓋掉舊的。<b>刪除</b>：匯錯日期或匯錯店，整筆拿掉，月報馬上跟著更新。</p>
+    <div class="row" style="margin-top:0">
+      <input type="month" id="logMonth" style="font-size:14px;padding:4px 8px;border:1px solid #ddd;border-radius:8px">
+      <button class="btn" id="btnLogLoad">重新整理</button>
+      <span id="logMsg" class="hint" style="margin:0"></span>
+    </div>
+    <div style="overflow-x:auto"><table id="logTable"></table></div>
   </section>
 
   <!-- 對照表 -->
@@ -875,6 +888,40 @@ $('btnCopyPrompt').onclick = async () => {
   catch { $('promptText').select(); $('copyMsg').textContent = '請按 ⌘C 複製'; }
 };
 
+// ── 匯入紀錄：讀 mr_daily 當月每一天 ──
+let LOG = [], LOG_OPEN = '';
+function logRender() {
+  const rows = [];
+  LOG.forEach(d => Object.entries(d.stores || {}).forEach(([k, v]) => rows.push({ date: d.date, key: k, ...v })));
+  rows.sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key));
+  $('logMsg').textContent = rows.length ? `共 ${new Set(rows.map(r => r.date)).size} 天、${rows.length} 筆` : '這個月還沒有匯入';
+  const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+  const t = s => s ? new Date(s).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+  $('logTable').innerHTML = rows.length ? '<tr><th>日期</th><th>門市</th><th style="text-align:right">新客</th><th style="text-align:right">舊客</th><th style="text-align:right">業績</th><th>匯入</th><th></th></tr>' + rows.map(r => {
+    const cs = r.customers || [], id = r.date + '|' + r.key;
+    const nNew = cs.filter(c => c.type === '新客' && c.countPerson).length, nOld = cs.filter(c => c.type !== '新客' && c.countPerson).length;
+    const amt = cs.reduce((s, c) => s + (c.amount || 0), 0);
+    let h = `<tr><td>${md(r.date)}</td><td>${esc(r.key.slice(0, 2) + ' ' + r.key.slice(2))}</td><td style="text-align:right">${nNew}</td><td style="text-align:right">${nOld}</td><td style="text-align:right">${money(amt)}</td>` +
+      `<td class="hint" style="margin:0">${esc((r.importedBy || '').split('@')[0])} ${t(r.importedAt)}</td>` +
+      `<td style="white-space:nowrap"><button class="btn" data-log-view="${esc(id)}" style="padding:3px 10px;font-size:12px">${LOG_OPEN === id ? '收起' : '查看'}</button> <button class="btn" data-log-del="${esc(id)}" style="padding:3px 10px;font-size:12px;color:#b3261e">刪除</button></td></tr>`;
+    if (LOG_OPEN === id) h += `<tr><td colspan="7" style="background:#faf9f6"><table style="width:100%">${'<tr><th>姓名</th><th>新舊</th><th>來源</th><th>狀態</th><th>算人數</th><th style="text-align:right">業績</th></tr>'}${cs.map(c => `<tr><td>${esc(c.name)}${c.isPR ? '（公關）' : ''}</td><td>${esc(c.type)}</td><td>${esc(c.sub || '')}｜${esc(c.major || '')}</td><td>${esc(c.status || '')}</td><td>${c.countPerson ? '✓' : ''}</td><td style="text-align:right">${money(c.amount)}</td></tr>`).join('')}</table></td></tr>`;
+    return h;
+  }).join('') : '';
+}
+document.addEventListener('click', ev => {
+  const v = ev.target.closest('[data-log-view]'), d = ev.target.closest('[data-log-del]');
+  if (v) { LOG_OPEN = LOG_OPEN === v.dataset.logView ? '' : v.dataset.logView; logRender(); }
+  if (d) {
+    const [date, key] = d.dataset.logDel.split('|');
+    if (!confirm(`刪除 ${date} ${key} 的匯入資料？\n刪除後月報會少掉這天這間店的數字，要的話可以重新匯入。`)) return;
+    if (!window.__logDel) { $('logMsg').textContent = '要登入，而且網頁要放在網站上才能刪除'; return; }
+    window.__logDel(date, key);
+  }
+});
+$('btnLogLoad').onclick = () => window.__logLoad ? window.__logLoad($('logMonth').value) : ($('logMsg').textContent = '要登入，而且網頁要放在網站上才能看');
+$('logMonth').onchange = () => $('btnLogLoad').onclick();
+(function () { const n = new Date(); $('logMonth').value = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; })();
+
 // ── 對照表：來源、品名可在這裡改（存在 mr_settings/mapping）；門市、客服名單固定 ──
 const MAJORS_ALL = ['行銷', '業務', '團購', '異業合作', '其他'];
 let MAP_DIRTY = false, MAP_BRAND = '原綺';
@@ -933,7 +980,7 @@ mapRender(); mapRulesView();
 const $ = id => document.getElementById(id);
 try {
   const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
-  const [{ initializeApp }, { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }, { getFirestore, doc, getDoc, setDoc, serverTimestamp }, { firebaseConfig }, AUTH] = await Promise.all([
+  const [{ initializeApp }, { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }, { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, query, where, getDocs, updateDoc, deleteField, deleteDoc, FieldPath }, { firebaseConfig }, AUTH] = await Promise.all([
     import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js'), import('./firebase-config.js'), import('./mr-auth.js')
   ]);
   const app = initializeApp(firebaseConfig);
@@ -1034,6 +1081,22 @@ try {
     try { const snap = await getDoc(doc(db, 'mr_settings', 'people')); if (snap.exists() && Array.isArray(snap.data().sales)) { SALES = snap.data().sales; syncSalesCfg(); wkSalesRender(); window.__wkLoad(); } }
     catch (e) { /* 讀不到就用預設名單 */ }
   };
+  window.__logLoad = async (month) => {
+    if (!month) return;
+    $('logMsg').textContent = '讀取中…';
+    try { const snap = await getDocs(query(collection(db, 'mr_daily'), where('month', '==', month))); LOG = snap.docs.map(x => x.data()); logRender(); }
+    catch (e) { $('logMsg').textContent = '讀取失敗：' + e.message; }
+  };
+  window.__logDel = async (date, key) => {
+    if (!window.__editor) { $('logMsg').textContent = '請先用編輯者帳號登入'; return; }
+    try {
+      const ref = doc(db, 'mr_daily', date);
+      const d = LOG.find(x => x.date === date);
+      if (d && Object.keys(d.stores || {}).length <= 1) await deleteDoc(ref);
+      else await updateDoc(ref, new FieldPath('stores', key), deleteField());
+      LOG_OPEN = ''; await window.__logLoad($('logMonth').value); $('logMsg').textContent = `已刪除 ${date} ${key}`;
+    } catch (e) { $('logMsg').textContent = '刪除失敗：' + e.message; }
+  };
   window.__mapLoad = async () => {
     try {
       const snap = await getDoc(doc(db, 'mr_settings', 'mapping'));
@@ -1063,7 +1126,7 @@ try {
     $('btnImport').disabled = true; $('impMsg').textContent = '匯入中…';
     try {
       await setDoc(doc(db, 'mr_daily', date), { date, month: date.slice(0, 7), stores, updatedAt: serverTimestamp() }, { merge: true });
-      $('impMsg').textContent = `已匯入 ${date}：${Object.keys(stores).join('、')}（${recs.length} 位）。月報重新整理就會看到。`;
+      $('impMsg').textContent = `已匯入 ${date}：${Object.keys(stores).join('、')}（${recs.length} 位）。月報重新整理就會看到。`; window.__logLoad($('logMonth').value);
     } catch (e) { $('impMsg').textContent = '匯入失敗：' + e.message; $('btnImport').disabled = false; }
   };
   // 歷年資料（年度總覽）：mr_history/main.data = JSON 字串（只有管理員能上傳）
@@ -1081,7 +1144,7 @@ try {
     try { await setDoc(doc(db, 'mr_settings', 'access'), { editors: acc.editors, viewers: acc.viewers, updatedBy: auth.currentUser.email, updatedAt: serverTimestamp() }); ACC_DIRTY = false; $('accMsg').textContent = '已儲存，馬上生效'; }
     catch (e) { $('accMsg').textContent = '儲存失敗：' + e.message; }
   };
-  const loadAll = () => { window.__wkLoad(); window.__olLoad(); window.__adLoad(); window.__tgLoad(); window.__stLoad(); window.__peopleLoad(); window.__campLoad(); window.__mapLoad(); };
+  const loadAll = () => { window.__wkLoad(); window.__olLoad(); window.__adLoad(); window.__tgLoad(); window.__stLoad(); window.__peopleLoad(); window.__campLoad(); window.__mapLoad(); window.__logLoad($('logMonth').value); };
   $('btnLogin').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => alert('登入失敗：' + e.message));
   $('btnLogout').onclick = () => signOut(auth);
   onAuthStateChanged(auth, async u => {
