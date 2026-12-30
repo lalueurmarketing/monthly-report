@@ -163,7 +163,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang TC',sans-
 .cs-band{background:#ebe8e0;border-radius:14px;padding:14px 16px 16px;margin-bottom:6px}
 .cs-band-h{display:flex;align-items:baseline;gap:10px;font-size:14px;font-weight:700;margin-bottom:10px;color:#333}
 .cs-band-h small{margin-left:auto;font-weight:400;color:var(--muted);font-size:12px}
-.cs-band-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.cs-band-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
 .cs-bcard{background:#fff;border-radius:12px;padding:14px 16px;border-top:4px solid var(--qi)}
 .cs-bcard.wo{border-top-color:var(--wo)}
 .cs-bh{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
@@ -217,7 +217,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang TC',sans-
 .cs-scroll{overflow-x:auto;max-height:420px;overflow-y:auto;margin-top:6px}
 .cs-day tr.empty td{color:#ddd}
 .cs-not{margin-top:8px;font-size:11px;color:#888;line-height:1.6}
-.cs-detail{margin-top:10px;border:1px solid #f0d77a;border-radius:8px;padding:10px;background:#fffdf4}
+.cs-detail{overflow-x:auto;margin-top:10px;border:1px solid #f0d77a;border-radius:8px;padding:10px;background:#fffdf4}
 @media(max-width:600px){.sl-kp{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .sl-kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 4px}.sl-kp div{background:#f7f5f0;border-radius:8px;padding:6px 9px}.sl-kp span{display:block;font-size:11px;color:#888}.sl-kp b{font-size:18px}.sl-kp small{color:#888;font-size:12px;margin-left:3px}
 .sl-st{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#555;margin-top:8px;padding-top:8px;border-top:.5px dashed var(--line)}.sl-st .z{color:#bbb}.sl-st .z b{color:#bbb}
@@ -319,6 +319,43 @@ body.live .preview-note{display:none}
 .load-note{font-size:12px;color:#9ca3af;margin-left:8px}
 
 @media (max-width:1000px){.kpi-strip{grid-template-columns:repeat(2,1fr)}.stores.n3,.stores.n2,.grid2,.grid3{grid-template-columns:1fr}}
+/* ── 手機（600px 以下）── */
+@media (max-width:600px){
+  .header-inner{padding:12px 14px;gap:10px;flex-wrap:wrap}
+  .header-sub{display:none}
+  .header-title{font-size:16px;white-space:nowrap}
+  .user-box{gap:6px;min-width:0;flex:1;justify-content:flex-end}
+  #userEmail{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+  .role-tag,.user-box button{white-space:nowrap;flex:0 0 auto}
+  .nav-inner{padding:0 14px 10px;flex-wrap:wrap;gap:6px}
+  .nav-filter{margin-left:0;width:100%;flex-wrap:wrap}
+  .page{padding:12px 12px 40px}
+  .range-bar{padding:8px 10px;gap:8px}
+  .range-bar .rb-k{display:none}
+  .rb-note{flex-basis:100%}
+  .kpi-strip{grid-template-columns:minmax(0,1fr)!important}
+  .kpi-card{flex-direction:column;gap:10px}
+  .kpi-br{border-left:none;padding-left:0;border-top:.5px solid var(--line);padding-top:10px}
+  .stores.n2,.stores.n3,.grid2,.grid3{grid-template-columns:minmax(0,1fr)!important}
+  .ip-row{grid-template-columns:minmax(0,1fr) repeat(5,34px) 34px;gap:4px}
+  .ip-row>:nth-child(2){display:none}
+  .ip-h .n{font-size:10px;white-space:normal;line-height:1.2;text-align:right}
+  .ip-ft{grid-template-columns:70px repeat(6,minmax(0,1fr));gap:4px}
+  .ip-fh .n{font-size:10px;white-space:normal;line-height:1.2}
+  .ot-grid,.ot-grid.one{grid-template-columns:minmax(0,1fr)!important}
+  .ot-funnel{grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr) 12px minmax(0,1fr)}
+  .ot-funnel b{font-size:18px}
+  .ot-t{display:block;overflow-x:auto;white-space:nowrap}
+  .ot-card{padding:12px}
+  .panel{padding-left:12px;padding-right:12px}
+  .panel h3{flex-wrap:wrap;row-gap:2px}
+  .panel h3 small{flex-basis:100%;margin-left:0!important}
+  .an-cw{overflow-x:auto}.an-cw svg{min-width:620px}.an-store .an-cw{overflow:visible}.an-store .an-cw svg{min-width:0}
+  .an-dc{overflow-x:auto}.an-dc>svg{min-width:520px}.an-dc>svg[viewBox^="0 0 1100"]{min-width:760px}
+  .an-dh{flex-wrap:wrap;row-gap:6px}
+  .an-hmsel{margin-left:0}.an-hmsel button{white-space:nowrap}
+  .an-dkp{flex-wrap:wrap}
+}
 </style>
 </head>
 <body class="locked">

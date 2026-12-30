@@ -74,6 +74,14 @@ input.ol-in{font-size:14px;padding:5px 8px;border:1px solid #ddd;border-radius:8
 .tg-grid input{font-size:14px;padding:5px 8px;border:1px solid #ddd;border-radius:8px;text-align:right}
 .tg-h{font-size:14px;font-weight:600;margin:4px 0 2px}
 code{background:#f1f0ec;padding:1px 6px;border-radius:4px;font-size:12px}
+@media (max-width:600px){
+  main{padding-left:10px;padding-right:10px}
+  .card{padding-left:12px;padding-right:12px}
+  .card table td:first-child,.card table th:first-child{white-space:nowrap}
+  .card table input[type=number],.card table input[type=text]{max-width:64px}
+  #mapSrcTable input,#mapItemTable input{max-width:none}
+  header{flex-wrap:wrap;gap:8px}
+}
 </style>
 </head>
 <body>
@@ -241,7 +249,7 @@ code{background:#f1f0ec;padding:1px 6px;border-radius:4px;font-size:12px}
   <!-- 匯入紀錄 -->
   <section data-pane="log" class="card hidden">
     <h2>匯入紀錄</h2>
-    <p class="hint">每天每間店匯入了什麼。<b>要修改</b>：同一天同一間店重新核對、按「確認匯入」，就會蓋掉舊的。<b>刪除</b>：匯錯日期或匯錯店，整筆拿掉，月報馬上跟著更新。</p>
+    <p class="hint">每天每間店匯入了什麼。<b>改幾位客人</b>：按「查看」→「修改這幾位」，直接改客服、來源、新舊、品項、算人數、業績。<b>整天重來</b>：同一天同一間店重新核對、匯入，會整筆蓋掉（手動改過的也會被蓋掉）。<b>刪除</b>：匯錯日期或匯錯店，整筆拿掉。</p>
     <div class="row" style="margin-top:0">
       <input type="month" id="logMonth" style="font-size:14px;padding:4px 8px;border:1px solid #ddd;border-radius:8px">
       <button class="btn" id="btnLogLoad">重新整理</button>
@@ -904,13 +912,55 @@ function logRender() {
     let h = `<tr><td>${md(r.date)}</td><td>${esc(r.key.slice(0, 2) + ' ' + r.key.slice(2))}</td><td style="text-align:right">${nNew}</td><td style="text-align:right">${nOld}</td><td style="text-align:right">${money(amt)}</td>` +
       `<td class="hint" style="margin:0">${esc((r.importedBy || '').split('@')[0])} ${t(r.importedAt)}</td>` +
       `<td style="white-space:nowrap"><button class="btn" data-log-view="${esc(id)}" style="padding:3px 10px;font-size:12px">${LOG_OPEN === id ? '收起' : '查看'}</button> <button class="btn" data-log-del="${esc(id)}" style="padding:3px 10px;font-size:12px;color:#b3261e">刪除</button></td></tr>`;
-    if (LOG_OPEN === id) h += `<tr><td colspan="7" style="background:#faf9f6"><table style="width:100%">${'<tr><th>姓名</th><th>新舊</th><th>來源</th><th>狀態</th><th>算人數</th><th style="text-align:right">業績</th></tr>'}${cs.map(c => `<tr><td>${esc(c.name)}${c.isPR ? '（公關）' : ''}</td><td>${esc(c.type)}</td><td>${esc(c.sub || '')}｜${esc(c.major || '')}</td><td>${esc(c.status || '')}</td><td>${c.countPerson ? '✓' : ''}</td><td style="text-align:right">${money(c.amount)}</td></tr>`).join('')}</table></td></tr>`;
+    if (LOG_OPEN === id) h += `<tr><td colspan="7" style="background:#faf9f6">${logDetail(r, id)}</td></tr>`;
     return h;
   }).join('') : '';
 }
+let LOG_EDIT = '';
+function logDetail(r, id) {
+  const cs = r.customers || [], ed = LOG_EDIT === id;
+  const brand = r.key.slice(0, 2), items = (CFG.items[brand] || []).map(x => x.item).filter(x => !/不歸/.test(x));
+  const csNames = CFG.csPeople.map(p => p.name);
+  const sel = (attr, i, val, opts) => `<select ${attr}="${i}" style="font-size:12px">${(opts.includes(val) || !val ? opts : [val, ...opts]).map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  const inp = (attr, i, val, w, t) => `<input ${attr}="${i}" type="${t || 'text'}" value="${esc(val)}" style="width:${w}px;font-size:12px;padding:2px 4px;border:1px solid #ddd;border-radius:5px">`;
+  const head = '<tr><th>姓名</th><th>新舊</th><th>大類</th><th>子來源</th><th>客服</th><th>預約品項</th><th>狀態</th><th>算人數</th><th style="text-align:right">業績</th></tr>';
+  const rows = cs.map((c, i) => ed
+    ? `<tr><td>${esc(c.name)}</td><td>${sel('data-le-type', i, c.type, ['新客', '舊客'])}</td><td>${sel('data-le-major', i, c.major, MAJORS_ALL)}</td><td>${inp('data-le-sub', i, c.sub || '', 110)}</td>` +
+      `<td>${sel('data-le-cs', i, c.cs || '', ['', ...csNames])}</td><td>${sel('data-le-item', i, c.bookedItem || '', ['', ...items])}</td><td>${esc(c.status || '')}</td>` +
+      `<td><input type="checkbox" data-le-count="${i}" ${c.countPerson ? 'checked' : ''}></td><td style="text-align:right">${inp('data-le-amt', i, c.amount || 0, 80, 'number')}</td></tr>`
+    : `<tr><td>${esc(c.name)}${c.isPR ? '（公關）' : ''}</td><td>${esc(c.type)}</td><td>${esc(c.major || '')}</td><td>${esc(c.sub || '')}</td><td>${esc(c.cs || '')}${c.csCredit ? (c.csCredit.counted ? ` <span class="hint" style="margin:0">${c.csCredit.kind}</span>` : ' <span class="hint" style="margin:0">不計</span>') : ''}</td><td>${esc(c.bookedItem || '')}</td><td>${esc(c.status || '')}</td><td>${c.countPerson ? '✓' : ''}</td><td style="text-align:right">${money(c.amount)}</td></tr>`).join('');
+  const bar = ed
+    ? `<div class="row" style="margin:8px 0 2px"><button class="btn primary" data-le-save="${esc(id)}" style="padding:4px 12px;font-size:12px">儲存修改</button><button class="btn" data-le-cancel="1" style="padding:4px 12px;font-size:12px">取消</button><span class="hint" style="margin:0">只改這天這間店；客服到店、活動有效人數會跟著重算。</span></div>`
+    : `<div class="row" style="margin:8px 0 2px"><button class="btn" data-le-edit="${esc(id)}" style="padding:4px 12px;font-size:12px">修改這幾位</button><span class="hint" style="margin:0">改客服、來源、新舊、品項、算人數、業績，不用重新匯入。</span></div>`;
+  return `<table style="width:100%">${head}${rows}</table>${bar}`;
+}
+document.addEventListener('click', ev => {
+  const e1 = ev.target.closest('[data-le-edit]'), e2 = ev.target.closest('[data-le-cancel]'), e3 = ev.target.closest('[data-le-save]');
+  if (e1) { LOG_EDIT = e1.dataset.leEdit; LOG_EDIT_DATA = null; logRender(); }
+  if (e2) { LOG_EDIT = ''; window.__logLoad && window.__logLoad($('logMonth').value); logRender(); }
+  if (e3) {
+    const [date, key] = e3.dataset.leSave.split('|');
+    const d = LOG.find(x => x.date === date), st = d && d.stores[key]; if (!st) return;
+    st.customers.forEach(c => MR.recalcRecord(c, CFG));
+    if (!window.__logSaveStore) { $('logMsg').textContent = '要登入，而且網頁要放在網站上才能儲存'; return; }
+    window.__logSaveStore(date, key, st.customers);
+  }
+});
+let LOG_EDIT_DATA = null;
+document.addEventListener('change', ev => {
+  const el = ev.target, ds = el.dataset; if (!LOG_EDIT) return;
+  const [date, key] = LOG_EDIT.split('|'); const d = LOG.find(x => x.date === date); if (!d) return;
+  const cs = d.stores[key].customers;
+  const f = [['leType', 'type'], ['leMajor', 'major'], ['leSub', 'sub'], ['leCs', 'cs'], ['leItem', 'bookedItem'], ['leCount', 'countPerson'], ['leAmt', 'amount']].find(([k]) => ds[k] != null);
+  if (!f) return;
+  const c = cs[+ds[f[0]]];
+  c[f[1]] = f[1] === 'countPerson' ? el.checked : f[1] === 'amount' ? Math.round(+el.value || 0) : f[1] === 'bookedItem' ? (el.value || null) : el.value.trim();
+  if (f[1] === 'amount') c.edited = true;
+  c.manual = true;
+});
 document.addEventListener('click', ev => {
   const v = ev.target.closest('[data-log-view]'), d = ev.target.closest('[data-log-del]');
-  if (v) { LOG_OPEN = LOG_OPEN === v.dataset.logView ? '' : v.dataset.logView; logRender(); }
+  if (v) { LOG_OPEN = LOG_OPEN === v.dataset.logView ? '' : v.dataset.logView; LOG_EDIT = ''; logRender(); }
   if (d) {
     const [date, key] = d.dataset.logDel.split('|');
     if (!confirm(`刪除 ${date} ${key} 的匯入資料？\n刪除後月報會少掉這天這間店的數字，要的話可以重新匯入。`)) return;
@@ -1086,6 +1136,13 @@ try {
     $('logMsg').textContent = '讀取中…';
     try { const snap = await getDocs(query(collection(db, 'mr_daily'), where('month', '==', month))); LOG = snap.docs.map(x => x.data()); logRender(); }
     catch (e) { $('logMsg').textContent = '讀取失敗：' + e.message; }
+  };
+  window.__logSaveStore = async (date, key, customers) => {
+    if (!window.__editor) { $('logMsg').textContent = '請先用編輯者帳號登入'; return; }
+    try {
+      await updateDoc(doc(db, 'mr_daily', date), new FieldPath('stores', key, 'customers'), customers, new FieldPath('stores', key, 'editedBy'), auth.currentUser.email, new FieldPath('stores', key, 'editedAt'), new Date().toISOString());
+      LOG_EDIT = ''; await window.__logLoad($('logMonth').value); $('logMsg').textContent = `已儲存 ${date} ${key} 的修改，月報重新整理就會看到`;
+    } catch (e) { $('logMsg').textContent = '儲存失敗：' + e.message; }
   };
   window.__logDel = async (date, key) => {
     if (!window.__editor) { $('logMsg').textContent = '請先用編輯者帳號登入'; return; }
