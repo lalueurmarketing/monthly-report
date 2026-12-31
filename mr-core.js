@@ -112,6 +112,8 @@
       out.push({
         line: i + 1, date: normDate(c[0], year), storeText: c[1], type: c[2], name: c[3],
         phone: normPhone(c[4]), amount: num(c[5]), source: c[6], operated: /^(有|Y|是)/i.test(c[7]),
+        // 中租客人才有：體驗業績, 衍生業績, 包堂（有／無）；中租分期改看審核表付款方式（第 12 欄寫「有」才強制算有）
+        partner: c.length >= 11 ? { exp: num(c[8]), extra: num(c[9]), package: /^(有|Y|是)/i.test(c[10]), chailease: c.length >= 12 && /^(有|Y|是)/i.test(c[11]) } : null,
       });
     });
     return { rows: out, errors };
@@ -366,6 +368,12 @@
           package: courseRows.length > 0,
           chailease: p.audit.some(r => /中租/.test(r.payMethod)),
         };
+        // 日報整理時有判定（體驗／衍生／包堂／中租分期）→ 以日報為準
+        if (d && d.partner) {
+          const P = d.partner, A = c.partner;
+          if (amount && Math.round(P.exp + P.extra) !== Math.round(amount)) add('warn', who, `中租：日報體驗＋衍生 $${(P.exp + P.extra).toLocaleString()}，審核表 $${amount.toLocaleString()}，請確認`);
+          Object.assign(A, { expAmount: P.exp, extraAmount: P.extra, kind: P.exp > 0 ? '999體驗' : '免費體驗', package: P.package, chailease: A.chailease || P.chailease });
+        }
       }
 
       // ── 核對 ──
@@ -387,7 +395,8 @@
       if (d && p.audit.length && Math.round(d.amount) !== Math.round(amount)) add('err', who, `金額不一致：日報 $${d.amount.toLocaleString()}、審核表 $${amount.toLocaleString()}`);
       if (d && !p.audit.length && d.amount > 0) add('err', who, `日報有金額 $${d.amount.toLocaleString()}，審核表沒有這位客人`);
       if (!p.resv.length && d) {
-        add('info', who, type === '新客' ? '無預約紀錄（匯款或臨時到店）：新客算人數＋業績' : (c.countPerson ? '無預約紀錄，但日報有操作：舊客算人數＋業績' : '無預約紀錄、沒有操作：舊客只算業績，不算人數'));
+        if (c.isPR) add('info', who, amount > 0 ? `公關／員工體驗：不算人數，有付費 $${amount.toLocaleString()} 算業績` : '公關／員工體驗：不算人數、沒有業績');
+        else add('info', who, type === '新客' ? '無預約紀錄（匯款或臨時到店）：新客算人數＋業績' : (c.countPerson ? '無預約紀錄，但日報有操作：舊客算人數＋業績' : '無預約紀錄、沒有操作：舊客只算業績，不算人數'));
       }
       if (payOnly && !c.refundOnly) add('info', who, `日報沒有這位（只付款沒操作）：算業績 $${amount.toLocaleString()}，不算人數`);
       else if (arrivedRec && !d && !c.isPR && st && dailyStores.has(st.brand + st.store)) add('warn', who, '預約表已到，但日報沒有這位客人');
@@ -456,7 +465,26 @@
     };
   }
 
-  const MR = { normPhone, normDate, parseReservation, parseAudit, parseDaily, classifySource, matchItems, analyze, summarize, csByPerson, toRecord };
+  // 匯入後手動修改一位客人（客服、來源、新舊、算人數）時，重算客服到店和活動有效人數
+  function recalcRecord(c, cfg) {
+    const kind = c.isPR ? null : (c.csCredit && c.csCredit.kind) || (c.arrived && c.type === '新客' ? 'N' : null);
+    const bk = (cfg.csKindsByBrand || {})[c.brand];
+    const eff = c.type === '新客' && c.countPerson && !c.isPR ? 'N' : kind === 'O' ? 'O' : null;
+    c.effKind = eff && (!bk || bk.includes(eff)) ? eff : null;
+    if (!kind || !c.cs) { c.csCredit = null; return c; }
+    const p = (cfg.csPeople || []).find(x => x.name === c.cs);
+    let counted = !!p, why = p ? '' : '不在客服名單';
+    if (p && bk && !bk.includes(kind)) { counted = false; why = `${c.brand}只算${bk.map(k => k === 'N' ? '新客' : '舊客新療程').join('＋')}`; }
+    else if (p && !p.team) {
+      if (p.brand && p.brand !== c.brand) { counted = false; why = `只算${p.brand}`; }
+      else if (p.majors && !p.majors.includes(c.major)) { counted = false; why = `只算${p.majors.join('、')}來源`; }
+      else if (p.kinds && !p.kinds.includes(kind)) { counted = false; why = kind === 'O' ? '舊客新療程不算' : '新客不算'; }
+    }
+    c.csCredit = { person: c.cs, kind, counted, team: !!(p && p.team), support: p && !p.team ? p.support : '', why };
+    return c;
+  }
+
+  const MR = { recalcRecord, normPhone, normDate, parseReservation, parseAudit, parseDaily, classifySource, matchItems, analyze, summarize, csByPerson, toRecord };
   if (typeof module !== 'undefined' && module.exports) module.exports = MR;
   else root.MR = MR;
 })(typeof window !== 'undefined' ? window : globalThis);
