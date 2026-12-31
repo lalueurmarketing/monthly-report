@@ -7,6 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="mr-config.js"></script>
 <script src="mr-core.js"></script>
+<script src="mr-review.js"></script>
 <style>
 *{box-sizing:border-box}
 body{font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;margin:0;background:#f4f3ef;color:#222}
@@ -57,6 +58,21 @@ tr.muted td{color:#aaa}
 select.deal{font-size:12px;padding:2px 4px;border-radius:6px;border:1px solid #ccc}
 details summary{cursor:pointer;font-size:14px;font-weight:600;padding:4px 0}
 .hidden{display:none}
+.rev-drop{border:2px dashed #ccc;border-radius:12px;padding:22px;text-align:center;color:#777;font-size:14px;cursor:pointer;background:#faf9f6;margin:10px 0}
+.rev-drop.over{border-color:#222;color:#222}
+.rev-store{border:1px solid #eee;border-radius:12px;padding:10px 14px;margin:12px 0}
+.rev-store h3{margin:0 0 6px;font-size:15px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.rev-store h3 small{font-weight:400;color:#888;font-size:12px}
+.rev-t{width:100%;border-collapse:collapse;font-size:13px}
+.rev-t th,.rev-t td{padding:5px 6px;border-bottom:1px solid #f0f0f0;text-align:right;white-space:nowrap}
+.rev-t th:first-child,.rev-t td:first-child{text-align:left}
+.rev-t th{color:#888;font-weight:500;font-size:12px}
+.rev-t .grp{border-left:1px solid #eee}
+.rev-t tr.sum td{font-weight:700;border-top:2px solid #ddd}
+.rev-d{font-size:11px;margin-left:3px}.rev-d.up{color:#2e7d32}.rev-d.dn{color:#b3261e}
+.rev-t input{width:46px;font-size:12px;padding:2px 4px;border:1px solid #ddd;border-radius:5px;text-align:right}
+.rev-warn{background:#fdf6e3;border-radius:10px;padding:10px 14px;font-size:13px;margin:10px 0;line-height:1.7}
+
 .acc-box{border:1px solid #e6e1d6;background:#fbfaf6;border-radius:12px;padding:4px 16px 14px;margin:10px 0 18px}
 .acc-only{font-size:11px;font-weight:400;color:#a07a1e;background:#f6edd5;border-radius:10px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .acc-pv{font-size:12px;color:#8a6d1e;background:#fbf3dc;border-radius:8px;padding:6px 10px;margin:6px 0}
@@ -100,6 +116,7 @@ code{background:#f1f0ec;padding:1px 6px;border-radius:4px;font-size:12px}
     <button data-tab="ads">廣告花費</button>
     <button data-tab="targets">每月目標</button>
     <button data-tab="prompt">截圖整理指令</button>
+    <button data-tab="review">月底復盤</button>
     <button data-tab="log">匯入紀錄</button>
     <button data-tab="rules">設定</button>
   </div>
@@ -244,6 +261,25 @@ code{background:#f1f0ec;padding:1px 6px;border-radius:4px;font-size:12px}
     <p class="hint">複製下面這段，連同 Meta／Google Ads 後台截圖一起貼到 claude.ai，結果貼到「廣告花費」分頁的貼上框。</p>
     <textarea id="adPromptText" style="min-height:260px" readonly></textarea>
     <div class="row"><button class="btn primary" id="btnCopyAdPrompt">複製指令</button><span id="copyAdMsg" class="hint" style="margin:0"></span></div>
+  </section>
+
+  <!-- 月底復盤 -->
+  <section data-pane="review" class="card hidden">
+    <h2>月底復盤</h2>
+    <p class="hint">放入會計審核過的<b>銷售業績總表</b>（各店月報 Excel，可一次放好幾個檔）。照「業績復盤工具」的規則算各店來源 × 新舊客業績（台北、台中兩店自動拆分；退費依那一列的介紹人和顧客類型扣除），跟每日匯入的累計並排比對。<br>業績以會計數字為準；人數會計表算不出來，有差就在「人數調整」填正負。存檔後這個月在月報標成已復盤，年度總覽也會帶入。</p>
+    <div class="row" style="margin-top:0">
+      <span>月份</span><input type="month" id="revMonth" style="font-size:14px;padding:4px 8px;border:1px solid #ddd;border-radius:8px">
+      <span id="revStatus" class="hint" style="margin:0"></span>
+    </div>
+    <div id="revDrop" class="rev-drop">把會計的銷售業績總表 Excel 拖到這裡，或點一下選檔（可多選）<input type="file" id="revFile" accept=".xlsx,.xls" multiple hidden></div>
+    <div id="revFiles" class="hint"></div>
+    <div id="revWarn"></div>
+    <div id="revOut"></div>
+    <div class="row" id="revBar" style="display:none">
+      <button class="btn primary" id="btnRevSave">存為復盤結果</button>
+      <button class="btn" id="btnRevClear" style="color:#b3261e">清除這個月的復盤</button>
+      <span id="revMsg" class="hint" style="margin:0"></span>
+    </div>
   </section>
 
   <!-- 匯入紀錄 -->
@@ -896,6 +932,94 @@ $('btnCopyPrompt').onclick = async () => {
   catch { $('promptText').select(); $('copyMsg').textContent = '請按 ⌘C 複製'; }
 };
 
+// ── 月底復盤：會計銷售業績總表 vs 每日匯入 ──
+const REV_MAJORS = ['行銷', '業務', '團購', '異業合作', '其他'];
+const REV_STORES = [...new Set(CFG.stores.map(s => s.brand + s.store))];
+let REV = { acct: null, files: [], check: [], warns: [], unknown: {}, daily: {}, adj: {}, saved: null };
+const revClassify = (ref, brand) => { const s = MR.classifySource(ref, '', CFG); return (!s.known && brand === '原綺' && s.major === '其他' && s.person) ? { ...s, known: true } : s; };
+async function revReadFiles(files) {
+  if (typeof XLSX === 'undefined') { $('revMsg').textContent = 'Excel 讀取元件還沒載入，請稍等再試'; return; }
+  const d2s = d => `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+  const results = [];
+  for (const f of files) {
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+      const sheets = wb.SheetNames.map(n => MR_REVIEW.parseSheet(n, XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null }).map(r => r.map(c => c instanceof Date ? d2s(c) : c)))).filter(Boolean);
+      if (!sheets.length) { REV.warns.push(`${f.name}：找不到含「付款方式」「付款金額」的分頁，不是銷售業績總表？`); continue; }
+      results.push(MR_REVIEW.analyzeFile(f.name, sheets, CFG, revClassify));
+      REV.files.push(f.name);
+    } catch (e) { REV.warns.push(`${f.name}：讀取失敗（${e.message}）`); }
+  }
+  const prev = REV.acct ? [{ cells: REV.acct, warns: [], unknown: REV.unknown, check: REV.check }] : [];
+  const m = MR_REVIEW.mergeFiles([...prev, ...results]);
+  REV.acct = m.cells; REV.check = m.check; REV.unknown = m.unknown; REV.warns.push(...m.warns);
+  revRender();
+}
+function revRender() {
+  const md = $('revMonth').value;
+  $('revStatus').textContent = REV.saved ? `已復盤（${(REV.saved.savedBy || '').split('@')[0]}，${REV.saved.savedAt ? new Date(REV.saved.savedAt).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : ''}）` : '還沒復盤';
+  $('revFiles').textContent = REV.files.length ? '這次放入：' + REV.files.join('、') + '　（再拖檔會加進來；換月份會清空）' : '';
+  const unk = Object.entries(REV.unknown);
+  const bad = REV.check.filter(c => c.ok === false);
+  let w = '';
+  if (unk.length) w += `<div class="rev-warn"><b>不認得的介紹人（先歸到括號裡的大類）</b>：${unk.map(([n, u]) => `${esc(n)}（${esc(u.brand)}・${esc(u.major)}・${u.n} 筆 ${money(u.amt)}）`).join('、')}<br>要改分類：到「設定 → 來源對照」加入後，換個月份再換回來、重新放檔。</div>`;
+  if (bad.length) w += `<div class="rev-warn"><b>實收對不上</b>：${bad.map(c => `${esc(c.file)}／${esc(c.sheet)}（計算 ${money(c.net)}、表上 ${money(c.footer)}）`).join('、')}</div>`;
+  if (REV.warns.length) w += `<div class="rev-warn">${REV.warns.slice(0, 15).map(esc).join('<br>')}${REV.warns.length > 15 ? `<br>…另有 ${REV.warns.length - 15} 則` : ''}</div>`;
+  $('revWarn').innerHTML = w;
+  const base = REV.acct || (REV.saved ? Object.fromEntries(Object.entries(REV.saved.stores || {}).map(([k, S]) => [k, Object.fromEntries(Object.entries(S).map(([m, v]) => [m, { 新客: v.新客.amt, 舊客: v.舊客.amt }]))])) : null);
+  if (!base) { $('revOut').innerHTML = REV.saved ? '' : '<p class="hint">放入會計的 Excel 後，這裡會出現各店比對表。</p>'; $('revBar').style.display = REV.saved ? 'flex' : 'none'; return; }
+  const keys = REV_STORES.filter(k => base[k] || REV.daily[k]);
+  const dd = (a, b) => { const d = Math.round(b - a); return d ? `<span class="rev-d ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d.toLocaleString()}</span>` : ''; };
+  $('revOut').innerHTML = keys.map(k => {
+    const A = base[k] || {}, D = REV.daily[k] || {}, J = REV.adj[k] || {};
+    let tA = { 新客: 0, 舊客: 0 }, tD = { 新客: 0, 舊客: 0 }, tN = { 新客: 0, 舊客: 0 };
+    const rows = REV_MAJORS.map(m => {
+      const cells = ['新客', '舊客'].map(t => {
+        const a = Math.round(((A[m] || {})[t]) || 0), d = (((D[m] || {})[t]) || {}).amt || 0, n = (((D[m] || {})[t]) || {}).cnt || 0, j = ((J[m] || {})[t]) || 0;
+        tA[t] += a; tD[t] += d; tN[t] += n + (+j || 0);
+        return `<td class="grp">${money(d)}</td><td><b>${money(a)}</b>${dd(d, a)}</td><td>${n}</td><td><input type="number" step="1" data-radj="${k}|${m}|${t}" value="${j || ''}" placeholder="0"></td>`;
+      }).join('');
+      return `<tr><td>${m}</td>${cells}</tr>`;
+    }).join('');
+    const sum = `<tr class="sum"><td>合計</td>${['新客', '舊客'].map(t => `<td class="grp">${money(tD[t])}</td><td>${money(tA[t])}${dd(tD[t], tA[t])}</td><td colspan="2">${tN[t]} 人</td>`).join('')}</tr>`;
+    return `<div class="rev-store"><h3>${esc(k.slice(0, 2))} ${esc(k.slice(2))}<small>會計總業績 ${money(tA.新客 + tA.舊客)}｜每日匯入 ${money(tD.新客 + tD.舊客)}${dd(tD.新客 + tD.舊客, tA.新客 + tA.舊客)}</small></h3>
+      <div style="overflow-x:auto"><table class="rev-t"><tr><th rowspan="2">來源</th><th colspan="4" class="grp" style="text-align:center">新客</th><th colspan="4" class="grp" style="text-align:center">舊客</th></tr>
+      <tr>${'<th class="grp">日報業績</th><th>會計業績</th><th>日報人數</th><th>人數調整</th>'.repeat(2)}</tr>${rows}${sum}</table></div></div>`;
+  }).join('') + (REV.check.length ? `<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">實收核對（${REV.check.filter(c => c.ok).length}/${REV.check.length} 個分頁一致）</summary><table class="rev-t">${'<tr><th>檔案</th><th>分頁</th><th>筆數</th><th>付款加總</th><th>退費</th><th>計算實收</th><th>表上實收</th><th>結果</th></tr>'}${REV.check.map(c => `<tr><td>${esc(c.file)}</td><td>${esc(c.sheet)}</td><td>${c.n}</td><td>${money(c.gross)}</td><td>${c.refund ? '−' + money(c.refund) : '0'}</td><td>${money(c.net)}</td><td>${c.footer == null ? '—' : money(c.footer)}</td><td>${c.ok ? '✓' : c.ok === false ? '✗ 不符' : '無結算列'}</td></tr>`).join('')}</table></details>` : '');
+  $('revBar').style.display = 'flex';
+  $('btnRevSave').textContent = `存為 ${md ? +md.slice(5) : ''} 月復盤結果`;
+}
+const revDrop = $('revDrop');
+revDrop.onclick = () => $('revFile').click();
+['dragenter', 'dragover'].forEach(t => revDrop.addEventListener(t, e => { e.preventDefault(); revDrop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => revDrop.addEventListener(t, e => { e.preventDefault(); revDrop.classList.remove('over'); }));
+revDrop.addEventListener('drop', e => { if (e.dataTransfer.files.length) revReadFiles([...e.dataTransfer.files]); });
+$('revFile').onchange = e => { if (e.target.files.length) revReadFiles([...e.target.files]); e.target.value = ''; };
+document.addEventListener('change', ev => {
+  const el = ev.target; if (el.dataset.radj == null) return;
+  const [k, m, t] = el.dataset.radj.split('|');
+  ((REV.adj[k] = REV.adj[k] || {})[m] = REV.adj[k][m] || {})[t] = Math.round(+el.value || 0);
+  revRender();
+});
+$('revMonth').onchange = () => { REV = { acct: null, files: [], check: [], warns: [], unknown: {}, daily: {}, adj: {}, saved: null }; revRender(); if (window.__revLoad) window.__revLoad($('revMonth').value); };
+$('btnRevSave').onclick = () => {
+  const md = $('revMonth').value;
+  if (!md) { $('revMsg').textContent = '先選月份'; return; }
+  if (!REV.acct && !REV.saved) { $('revMsg').textContent = '先放入會計的 Excel'; return; }
+  const acct = REV.acct || Object.fromEntries(Object.entries(REV.saved.stores).map(([k, S]) => [k, Object.fromEntries(Object.entries(S).map(([m, v]) => [m, { 新客: v.新客.amt, 舊客: v.舊客.amt }]))]));
+  const keys = REV_STORES.filter(k => acct[k] || REV.daily[k]);
+  const R = MR_REVIEW.buildReview(acct, REV.daily, REV.adj, keys, REV_MAJORS);
+  if (!confirm(`存為 ${md} 的復盤結果？\n月報這個月的業績會改用會計數字，人數＝每日匯入＋調整。之後重新存會覆蓋。`)) return;
+  if (!window.__revSave) { $('revMsg').textContent = '要登入，而且網頁要放在網站上才能存'; return; }
+  window.__revSave(md, { ...R, files: REV.files.length ? REV.files : ((REV.saved || {}).files || []) });
+};
+$('btnRevClear').onclick = () => {
+  const md = $('revMonth').value; if (!md || !REV.saved) { $('revMsg').textContent = '這個月還沒有存過復盤'; return; }
+  if (!confirm(`清除 ${md} 的復盤結果？月報會回到只看每日匯入的數字。`)) return;
+  window.__revClear && window.__revClear(md);
+};
+(function () { const n = new Date(); n.setMonth(n.getMonth() - 1); $('revMonth').value = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; revRender(); })();
+
 // ── 匯入紀錄：讀 mr_daily 當月每一天 ──
 let LOG = [], LOG_OPEN = '';
 function logRender() {
@@ -1131,6 +1255,32 @@ try {
     try { const snap = await getDoc(doc(db, 'mr_settings', 'people')); if (snap.exists() && Array.isArray(snap.data().sales)) { SALES = snap.data().sales; syncSalesCfg(); wkSalesRender(); window.__wkLoad(); } }
     catch (e) { /* 讀不到就用預設名單 */ }
   };
+  window.__revLoad = async (month) => {
+    if (!month) return;
+    try {
+      const [snap, rv] = await Promise.all([getDocs(query(collection(db, 'mr_daily'), where('month', '==', month))), getDoc(doc(db, 'mr_review', month))]);
+      if ($('revMonth').value !== month) return;
+      const cs = snap.docs.flatMap(d => Object.values(d.data().stores || {}).flatMap(s => s.customers || []));
+      REV.daily = MR_REVIEW.dailyCells(cs);
+      REV.saved = rv.exists() ? rv.data() : null;
+      if (REV.saved) { REV.adj = {}; Object.entries(REV.saved.stores || {}).forEach(([k, S]) => Object.entries(S).forEach(([m, v]) => ['新客', '舊客'].forEach(t => { if (v[t] && v[t].adj) ((REV.adj[k] = REV.adj[k] || {})[m] = REV.adj[k][m] || {})[t] = v[t].adj; }))); }
+      revRender();
+    } catch (e) { $('revMsg').textContent = '讀取失敗：' + e.message; }
+  };
+  window.__revSave = async (month, R) => {
+    if (!window.__editor) { $('revMsg').textContent = '請先用編輯者帳號登入'; return; }
+    try {
+      const tg = await getDoc(doc(db, 'mr_targets', month));
+      const targets = {}; if (tg.exists()) Object.entries(tg.data().values || {}).forEach(([k, v]) => { const m = k.match(/^store\.(.+)$/); if (m) targets[m[1]] = +v || 0; });
+      const data = { month, year: +month.slice(0, 4), reviewed: true, ...R, targets, savedBy: auth.currentUser.email, savedAt: new Date().toISOString() };
+      await setDoc(doc(db, 'mr_review', month), data);
+      REV.saved = data; REV.acct = null; REV.files = []; revRender(); $('revMsg').textContent = `已存 ${month} 復盤結果，月報重新整理就會看到`;
+    } catch (e) { $('revMsg').textContent = '儲存失敗：' + e.message; }
+  };
+  window.__revClear = async (month) => {
+    try { await deleteDoc(doc(db, 'mr_review', month)); REV.saved = null; revRender(); $('revMsg').textContent = `已清除 ${month} 的復盤`; }
+    catch (e) { $('revMsg').textContent = '清除失敗：' + e.message; }
+  };
   window.__logLoad = async (month) => {
     if (!month) return;
     $('logMsg').textContent = '讀取中…';
@@ -1201,7 +1351,7 @@ try {
     try { await setDoc(doc(db, 'mr_settings', 'access'), { editors: acc.editors, viewers: acc.viewers, updatedBy: auth.currentUser.email, updatedAt: serverTimestamp() }); ACC_DIRTY = false; $('accMsg').textContent = '已儲存，馬上生效'; }
     catch (e) { $('accMsg').textContent = '儲存失敗：' + e.message; }
   };
-  const loadAll = () => { window.__wkLoad(); window.__olLoad(); window.__adLoad(); window.__tgLoad(); window.__stLoad(); window.__peopleLoad(); window.__campLoad(); window.__mapLoad(); window.__logLoad($('logMonth').value); };
+  const loadAll = () => { window.__wkLoad(); window.__olLoad(); window.__adLoad(); window.__tgLoad(); window.__stLoad(); window.__peopleLoad(); window.__campLoad(); window.__mapLoad(); window.__logLoad($('logMonth').value); window.__revLoad($('revMonth').value); };
   $('btnLogin').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => alert('登入失敗：' + e.message));
   $('btnLogout').onclick = () => signOut(auth);
   onAuthStateChanged(auth, async u => {

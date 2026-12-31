@@ -60,7 +60,11 @@
           SRC.forEach(x => { const X = S.filter(c => (c.type === '新客') === (side === 'new') && c.major === x); o[x] = { n: X.filter(c => c.countPerson).length, a: sum(X, c => c.amount) }; });
           return o;
         };
-        return { name, target: T(`store.${b}${name}`), new: part('new'), old: part('old') };
+        const st = { name, target: T(`store.${b}${name}`), new: part('new'), old: part('old') };
+        // 已復盤：業績改用會計數字，人數＝每日匯入＋調整
+        const R = ctx.review && ctx.review.stores && ctx.review.stores[b + name];
+        if (R) SRC.forEach(x => { if (R[x]) { st.new[x] = { n: R[x].新客.cnt, a: R[x].新客.amt }; st.old[x] = { n: R[x].舊客.cnt, a: R[x].舊客.amt }; } });
+        return st;
       });
       const newP = C.filter(c => c.type === '新客' && c.countPerson);
       const csTeam = C.filter(c => c.csCredit && c.csCredit.counted && c.csCredit.team);
@@ -71,7 +75,7 @@
         name: b, lastYear: lyArr ? +(lyArr[m - 1] || 0) : 0,
         ads: { total: adItems.Meta + adItems.Google + adItems.其他, items: adItems },
         stores,
-        goals: { 行銷: [T(`dept.行銷.${b}`), newP.filter(c => c.major === '行銷').length], 業務: [T(`dept.業務.${b}`), newP.filter(c => c.major === '業務').length], 客服: [T(`dept.客服.${b}`), csTeam.length] },
+        goals: { 行銷: [T(`dept.行銷.${b}`), ctx.review ? sum(stores, x => x.new['行銷'].n) : newP.filter(c => c.major === '行銷').length], 業務: [T(`dept.業務.${b}`), ctx.review ? sum(stores, x => x.new['業務'].n) : newP.filter(c => c.major === '業務').length], 客服: [T(`dept.客服.${b}`), csTeam.length] },
         csBySrc: { new: csBy('N'), old: csBy('O') },
         items: Object.entries(items).sort((p, q) => sum(SRC, x => q[1][x]) - sum(SRC, x => p[1][x])),
         daily: [],
